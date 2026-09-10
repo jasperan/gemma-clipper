@@ -18,6 +18,7 @@ from gemma_clipper.api.models import (
 )
 from gemma_clipper.api.routes._helpers import clip_from_row, job_from_row, scene_from_row
 from gemma_clipper.config import settings
+from gemma_clipper.core.youtube import is_allowed_youtube_url
 from gemma_clipper.db import get_db
 
 logger = logging.getLogger(__name__)
@@ -42,12 +43,27 @@ async def upload_video(
         raise HTTPException(status_code=400, detail="No filename provided.")
 
     job_id = uuid.uuid4().hex
-    upload_path = settings.upload_dir / f"{job_id}_{file.filename}"
+    # Keep only the final path component: a client-supplied name must never influence
+    # where the upload is written.
+    safe_name = Path(file.filename).name or "upload"
+    upload_path = settings.upload_dir / f"{job_id}_{safe_name}"
 
-    # Stream file to disk.
-    with open(upload_path, "wb") as f:
-        while chunk := await file.read(1024 * 1024):
-            f.write(chunk)
+    # Stream file to disk, enforcing the configured upload size limit.
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    written = 0
+    try:
+        with open(upload_path, "wb") as f:
+            while chunk := await file.read(1024 * 1024):
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"Upload exceeds the {settings.max_upload_size_mb} MB limit.",
+                    )
+                f.write(chunk)
+    except BaseException:
+        upload_path.unlink(missing_ok=True)
+        raise
 
     config = {
         "auto_clip": auto_clip,
@@ -61,7 +77,7 @@ async def upload_video(
         await db.execute(
             """INSERT INTO jobs (id, status, source_type, source_name, source_path, config_json)
                VALUES (?, ?, ?, ?, ?, ?)""",
-            (job_id, JobStatus.PENDING.value, "upload", file.filename, str(upload_path), json.dumps(config)),
+            (job_id, JobStatus.PENDING.value, "upload", safe_name, str(upload_path), json.dumps(config)),
         )
         await db.commit()
         row = await db.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))
@@ -75,6 +91,9 @@ async def upload_video(
 @router.post("/youtube", response_model=JobResponse, status_code=201)
 async def import_youtube(req: YouTubeRequest) -> JobResponse:
     """Accept a YouTube URL, create a job in 'downloading' status."""
+    if not is_allowed_youtube_url(req.url):
+        raise HTTPException(status_code=400, detail="Only YouTube URLs are supported.")
+
     job_id = uuid.uuid4().hex
 
     config = {

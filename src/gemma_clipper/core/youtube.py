@@ -5,10 +5,35 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 import yt_dlp
 
 logger = logging.getLogger(__name__)
+
+_ALLOWED_YOUTUBE_HOSTS = {
+    "youtube.com",
+    "youtu.be",
+    "youtube-nocookie.com",
+}
+
+
+def is_allowed_youtube_url(url: str) -> bool:
+    """Return True only for http(s) URLs on known YouTube hosts.
+
+    yt-dlp will fetch whatever URL it is handed, so callers that accept URLs from
+    untrusted input must restrict them to YouTube hosts to avoid SSRF.
+    """
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+
+    if parsed.scheme not in ("http", "https"):
+        return False
+
+    host = (parsed.hostname or "").lower()
+    return any(host == h or host.endswith(f".{h}") for h in _ALLOWED_YOUTUBE_HOSTS)
 
 
 @dataclass
@@ -53,6 +78,9 @@ async def download_video(
     max_resolution: int = 1080,
 ) -> DownloadResult:
     """Download a video via yt-dlp and return the result."""
+    if not is_allowed_youtube_url(url):
+        raise ValueError(f"Refusing to download from a non-YouTube URL: {url!r}")
+
     output_dir.mkdir(parents=True, exist_ok=True)
     template = str(output_dir / "%(title)s.%(ext)s")
 

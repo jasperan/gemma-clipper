@@ -15,7 +15,7 @@ from gemma_clipper.config import settings
 from gemma_clipper.core.scenes import detect_scenes
 from gemma_clipper.core.silence import detect_silence
 from gemma_clipper.core.video import extract_frame, probe_video
-from gemma_clipper.core.youtube import download_video
+from gemma_clipper.core.youtube import download_video, is_allowed_youtube_url
 from gemma_clipper.db import get_db
 
 logger = logging.getLogger(__name__)
@@ -116,6 +116,8 @@ async def process_job(job_id: str) -> None:
         # ---- Step 1: YouTube download (if needed) ----
         if source_type == "youtube":
             youtube_url = config.get("youtube_url", job_row["source_name"])
+            if not is_allowed_youtube_url(str(youtube_url)):
+                raise ValueError(f"Refusing to download from a non-YouTube URL: {youtube_url!r}")
             await _update_job(job_id, status="downloading", progress=0.05)
 
             result = await download_video(youtube_url, settings.upload_dir)
