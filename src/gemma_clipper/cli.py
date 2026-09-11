@@ -621,7 +621,12 @@ async def _download_impl(url: str, max_resolution: int, output_dir: Path) -> Non
 
 @app.command()
 def serve(
-    host: str = typer.Option("0.0.0.0", "--host", "-h", help="Bind host"),
+    host: str = typer.Option(
+        settings.api_host,
+        "--host",
+        "-h",
+        help="Bind host (default loopback; use 0.0.0.0 to expose on the network)",
+    ),
     port: int = typer.Option(8080, "--port", "-p", help="Bind port"),
     reload: bool = typer.Option(False, "--reload", help="Enable auto-reload for development"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose logging"),
