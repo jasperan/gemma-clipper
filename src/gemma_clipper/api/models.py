@@ -61,6 +61,7 @@ class ExportRequest(BaseModel):
 
 class Scene(BaseModel):
     """A detected scene boundary with AI analysis."""
+
     id: str
     start_time: float
     end_time: float
@@ -76,6 +77,7 @@ class Scene(BaseModel):
 
 class Clip(BaseModel):
     """A selected clip (auto or manual) ready for export."""
+
     id: str
     job_id: str
     start_time: float

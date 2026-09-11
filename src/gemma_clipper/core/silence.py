@@ -39,9 +39,12 @@ async def detect_silence(
     """Detect silent regions using the ffmpeg ``silencedetect`` filter."""
     cmd = [
         "ffmpeg",
-        "-i", str(video_path),
-        "-af", f"silencedetect=noise={threshold_db}dB:d={min_duration}",
-        "-f", "null",
+        "-i",
+        str(video_path),
+        "-af",
+        f"silencedetect=noise={threshold_db}dB:d={min_duration}",
+        "-f",
+        "null",
         "-",
     ]
     # silencedetect always exits 0; stderr contains the detection output.

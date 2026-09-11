@@ -31,8 +31,10 @@ async def probe_video(path: Path) -> VideoMetadata:
     """Run ffprobe on *path* and return structured metadata."""
     cmd = [
         "ffprobe",
-        "-v", "quiet",
-        "-print_format", "json",
+        "-v",
+        "quiet",
+        "-print_format",
+        "json",
         "-show_format",
         "-show_streams",
         str(path),
@@ -88,16 +90,26 @@ async def extract_segment(
     """Cut a segment from *source* and scale it down for analysis."""
     duration = end - start
     cmd = [
-        "ffmpeg", "-y",
-        "-ss", str(start),
-        "-i", str(source),
-        "-t", str(duration),
-        "-vf", f"scale='min({max_width},iw)':-2",
-        "-c:v", "libx264",
-        "-crf", str(crf),
-        "-preset", "fast",
-        "-c:a", "aac",
-        "-ac", "1",
+        "ffmpeg",
+        "-y",
+        "-ss",
+        str(start),
+        "-i",
+        str(source),
+        "-t",
+        str(duration),
+        "-vf",
+        f"scale='min({max_width},iw)':-2",
+        "-c:v",
+        "libx264",
+        "-crf",
+        str(crf),
+        "-preset",
+        "fast",
+        "-c:a",
+        "aac",
+        "-ac",
+        "1",
         str(output),
     ]
     await run_cmd(*cmd)
@@ -107,11 +119,16 @@ async def extract_segment(
 async def extract_frame(source: Path, timestamp: float, output: Path) -> Path:
     """Extract a single frame as JPEG at *timestamp*."""
     cmd = [
-        "ffmpeg", "-y",
-        "-ss", str(timestamp),
-        "-i", str(source),
-        "-frames:v", "1",
-        "-q:v", "2",
+        "ffmpeg",
+        "-y",
+        "-ss",
+        str(timestamp),
+        "-i",
+        str(source),
+        "-frames:v",
+        "1",
+        "-q:v",
+        "2",
         str(output),
     ]
     await run_cmd(*cmd)
@@ -122,11 +139,16 @@ async def get_keyframes(source: Path) -> list[float]:
     """Return timestamps (seconds) of all keyframes in the video."""
     cmd = [
         "ffprobe",
-        "-v", "quiet",
-        "-select_streams", "v:0",
-        "-skip_frame", "nokey",
-        "-show_entries", "frame=pts_time",
-        "-of", "csv=p=0",
+        "-v",
+        "quiet",
+        "-select_streams",
+        "v:0",
+        "-skip_frame",
+        "nokey",
+        "-show_entries",
+        "frame=pts_time",
+        "-of",
+        "csv=p=0",
         str(source),
     ]
     stdout, _ = await run_cmd(*cmd)

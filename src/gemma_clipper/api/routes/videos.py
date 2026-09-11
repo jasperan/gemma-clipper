@@ -77,7 +77,14 @@ async def upload_video(
         await db.execute(
             """INSERT INTO jobs (id, status, source_type, source_name, source_path, config_json)
                VALUES (?, ?, ?, ?, ?, ?)""",
-            (job_id, JobStatus.PENDING.value, "upload", safe_name, str(upload_path), json.dumps(config)),
+            (
+                job_id,
+                JobStatus.PENDING.value,
+                "upload",
+                safe_name,
+                str(upload_path),
+                json.dumps(config),
+            ),
         )
         await db.commit()
         row = await db.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))

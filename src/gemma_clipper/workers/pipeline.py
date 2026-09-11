@@ -172,14 +172,16 @@ async def process_job(job_id: str) -> None:
             # Determine silence overlap for this scene.
             is_silent = _scene_overlaps_silence(sb.start_time, sb.end_time, silence_regions)
 
-            scene_records.append({
-                "id": scene_id,
-                "start_time": sb.start_time,
-                "end_time": sb.end_time,
-                "duration": sb.duration,
-                "thumbnail_path": str(thumb_path) if thumb_path else None,
-                "is_silent": is_silent,
-            })
+            scene_records.append(
+                {
+                    "id": scene_id,
+                    "start_time": sb.start_time,
+                    "end_time": sb.end_time,
+                    "duration": sb.duration,
+                    "thumbnail_path": str(thumb_path) if thumb_path else None,
+                    "is_silent": is_silent,
+                }
+            )
 
         await _update_job(job_id, progress=0.50)
 
@@ -212,7 +214,9 @@ async def process_job(job_id: str) -> None:
         max_clips = config.get("max_clips", 10)
         min_dur = config.get("min_clip_duration", 5.0)
         max_dur = config.get("max_clip_duration", 60.0)
-        selections = select_best_clips(ranked, max_clips=max_clips, min_duration=min_dur, max_duration=max_dur)
+        selections = select_best_clips(
+            ranked, max_clips=max_clips, min_duration=min_dur, max_duration=max_dur
+        )
 
         await _update_job(job_id, progress=0.85)
 
@@ -275,7 +279,9 @@ async def process_job(job_id: str) -> None:
             scenes_found=len(scene_records),
             clips_generated=len(selections),
         )
-        logger.info("Job %s complete: %d scenes, %d clips.", job_id, len(scene_records), len(selections))
+        logger.info(
+            "Job %s complete: %d scenes, %d clips.", job_id, len(scene_records), len(selections)
+        )
 
     except Exception as exc:
         logger.exception("Job %s failed: %s", job_id, exc)

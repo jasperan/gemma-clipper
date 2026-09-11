@@ -80,7 +80,9 @@ async def analyze_chunk(
             _analyze_with_retry(client, video_bytes, highlight_prompt, "highlight detection"),
         )
     else:
-        scene_data = await _analyze_with_retry(client, video_bytes, SCENE_ANALYSIS_PROMPT, "scene analysis")
+        scene_data = await _analyze_with_retry(
+            client, video_bytes, SCENE_ANALYSIS_PROMPT, "scene analysis"
+        )
         highlight_data = {}
 
     result = ChunkAnalysis(
@@ -156,7 +158,10 @@ async def analyze_video(
 
 
 async def _analyze_with_retry(
-    client: GemmaClient, video_bytes: bytes, prompt: str, label: str,
+    client: GemmaClient,
+    video_bytes: bytes,
+    prompt: str,
+    label: str,
 ) -> dict:
     """Call Gemma with video bytes, retry once on JSON parse failure."""
     for attempt in range(2):
