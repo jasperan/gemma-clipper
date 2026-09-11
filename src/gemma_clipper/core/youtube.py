@@ -93,7 +93,11 @@ async def download_video(
         **_cookie_opts(),
     }
     with yt_dlp.YoutubeDL(opts) as ydl:
-        info: dict = ydl.extract_info(url, download=True)  # type: ignore[assignment]
+        info = ydl.extract_info(url, download=True)
+
+    # yt-dlp's metadata is optional; fail clearly rather than annotating the mismatch away.
+    if not isinstance(info, dict):
+        raise RuntimeError(f"yt-dlp returned no metadata for {url}")
 
     filename = ydl.prepare_filename(info)
     # yt-dlp may change the extension after merge.
