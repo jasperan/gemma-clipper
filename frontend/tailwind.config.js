@@ -21,20 +21,20 @@ export default {
       },
       colors: {
         surface: {
-          DEFAULT: "#0c0c0e",
-          raised: "#141416",
-          overlay: "#1a1a1e",
+          DEFAULT: "#171816",
+          raised: "#20211e",
+          overlay: "#292a26",
         },
         border: {
-          DEFAULT: "#232328",
-          hover: "#2e2e35",
-          active: "#3a3a42",
+          DEFAULT: "#363730",
+          hover: "#4a4b41",
+          active: "#606155",
         },
         accent: {
-          DEFAULT: "#34d399",
-          dim: "#2bb380",
-          muted: "rgba(52, 211, 153, 0.12)",
-          glow: "rgba(52, 211, 153, 0.06)",
+          DEFAULT: "#e7b590",
+          dim: "#f0c6a6",
+          muted: "rgba(231, 181, 144, 0.12)",
+          glow: "rgba(231, 181, 144, 0.06)",
         },
       },
       borderRadius: {
@@ -42,7 +42,7 @@ export default {
         "3xl": "1.25rem",
       },
       boxShadow: {
-        glow: "0 0 24px -4px rgba(52, 211, 153, 0.15)",
+        glow: "0 0 24px -4px rgba(231, 181, 144, 0.12)",
         "card": "0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03)",
         "card-hover": "0 4px 16px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06)",
       },

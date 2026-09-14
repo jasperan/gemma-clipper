@@ -87,7 +87,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
   const error = uploadMut.error || ytMut.error;
 
   return (
-    <div className="space-y-3.5">
+    <div className="video-upload space-y-3.5">
       {/* Drop zone */}
       <div
         onDragOver={(e) => {
@@ -98,6 +98,8 @@ export default function VideoUpload({ onJobCreated }: Props) {
         onDrop={onDrop}
         onClick={() => !busy && fileRef.current?.click()}
         role="button"
+        aria-label="Choose a video to upload"
+        aria-disabled={busy}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -106,7 +108,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
           }
         }}
         className={`
-          focus-ring relative cursor-pointer rounded-xl border-2 border-dashed
+          upload-dropzone focus-ring relative cursor-pointer rounded-xl border-2 border-dashed
           transition-all duration-250 p-6 text-center group
           ${
             dragOver
@@ -128,8 +130,9 @@ export default function VideoUpload({ onJobCreated }: Props) {
           <Upload className="h-5 w-5 text-zinc-400 transition-transform group-hover:-translate-y-0.5" />
         </div>
         <p className="text-sm font-medium text-zinc-300">
-          Drop a video here or click to browse
+          Drop your footage here
         </p>
+        <span className="upload-browse">or browse files <span aria-hidden="true">↗</span></span>
         <p className="mt-1 text-xs text-zinc-500">
           MP4, MOV, AVI, MKV, WebM
         </p>
@@ -157,11 +160,12 @@ export default function VideoUpload({ onJobCreated }: Props) {
       </div>
 
       {/* YouTube input */}
-      <div className="flex gap-2">
+      <div className="youtube-row flex gap-2">
         <div className="relative flex-1">
           <Youtube className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
           <input
             type="url"
+            aria-label="YouTube video URL"
             placeholder="Paste YouTube URL..."
             value={youtubeUrl}
             onChange={(e) => setYoutubeUrl(e.target.value)}
@@ -191,6 +195,8 @@ export default function VideoUpload({ onJobCreated }: Props) {
       {/* Options toggle */}
       <button
         onClick={() => setShowOptions((v) => !v)}
+        aria-expanded={showOptions}
+        aria-controls="clipping-options"
         className="focus-ring flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors duration-200"
       >
         <Settings2 className={`h-3.5 w-3.5 transition-transform duration-200 ${showOptions ? "rotate-90" : ""}`} />
@@ -198,13 +204,14 @@ export default function VideoUpload({ onJobCreated }: Props) {
       </button>
 
       {showOptions && (
-        <div className="space-y-3 rounded-xl border border-border bg-surface-overlay p-4 animate-slide-up">
+        <div id="clipping-options" className="space-y-3 rounded-xl border border-border bg-surface-overlay p-4 animate-slide-up">
           {/* Auto-clip toggle */}
           <label className="flex items-center justify-between cursor-pointer group">
             <span className="text-sm text-zinc-300 group-hover:text-zinc-200 transition-colors">Auto-clip</span>
             <button
               onClick={() => setAutoClip((v) => !v)}
               role="switch"
+              aria-label="Auto-clip"
               aria-checked={autoClip}
               className={`focus-ring relative h-5 w-9 rounded-full transition-colors duration-200 ${
                 autoClip ? "bg-accent" : "bg-border-active"

@@ -43,7 +43,7 @@ export default function SceneList({ scenes, selectedIds, onToggle }: Props) {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="scene-grid">
       {sorted.map((scene, idx) => {
         const selected = selectedIds.has(scene.id);
         return (

@@ -15,6 +15,23 @@
   <img src="https://img.shields.io/badge/license-MIT-gray?style=for-the-badge" alt="License"/>
 </p>
 
+## Inside the studio
+
+A cinematic, responsive workspace for finding the moments worth keeping. Start with a file or YouTube URL, review ranked scenes, then choose your export format, crop, and captions.
+
+![Gemma Clipper studio: warm charcoal workspace, alpine film still, and video upload controls](docs/visuals/studio-desktop.png)
+
+<details>
+<summary>Scene review, export controls, and the mobile studio</summary>
+
+![Scene review with interest scores, project history, and the export panel](docs/visuals/project-desktop.png)
+
+<img src="docs/visuals/studio-mobile.png" width="360" alt="Gemma Clipper mobile studio with stacked upload controls and collapsible project history"/>
+
+</details>
+
+Screenshots show the actual frontend with illustrative local fixtures, not a live model run. The welcome landscape is AI-generated; see [visual asset notes](docs/visuals/ASSETS.md).
+
 ## Architecture at a Glance
 
 <table>

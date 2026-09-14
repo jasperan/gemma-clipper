@@ -70,7 +70,7 @@ export default function JobProgress({ status, progress, error }: Props) {
                 className="h-full rounded-full bg-accent transition-all duration-700 ease-out"
                 style={{
                   width: `${pct}%`,
-                  boxShadow: pct > 0 ? "0 0 12px rgba(52, 211, 153, 0.3)" : "none",
+                  boxShadow: pct > 0 ? "0 0 12px rgba(231, 181, 144, 0.2)" : "none",
                 }}
               />
             </div>
