@@ -1,267 +1,98 @@
 import { useState } from "react";
-import {
-  Scissors,
-  Wifi,
-  WifiOff,
-  Film,
-  ChevronRight,
-  LayoutGrid,
-  List,
-  AlertTriangle,
-} from "lucide-react";
+import { Scissors, Wifi, WifiOff, Plus, PanelLeft, ArrowUpRight, AlertTriangle, Film } from "lucide-react";
 import { useHealth, useJob, jobIsActive } from "./hooks/useJobs";
-import VideoUpload from "./components/VideoUpload";
 import JobList from "./components/JobList";
 import JobProgress from "./components/JobProgress";
 import SceneList from "./components/SceneList";
 import ClipPreview from "./components/ClipPreview";
 import ExportPanel from "./components/ExportPanel";
-
-type Tab = "scenes" | "clips";
-
-function formatDuration(seconds: number | null): string {
-  if (seconds == null) return "--:--";
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  if (h > 0) {
-    return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-  }
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
+import StudioWelcome from "./components/StudioWelcome";
 
 export default function App() {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [selectedSceneIds, setSelectedSceneIds] = useState<Set<string>>(
-    new Set(),
-  );
-  const [activeTab, setActiveTab] = useState<Tab>("scenes");
-
+  const [selectedSceneIds, setSelectedSceneIds] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState<"scenes" | "clips">("scenes");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const health = useHealth();
   const job = useJob(selectedJobId);
+  const data = job.data;
+  const scenes = data?.scenes ?? [];
+  const clips = data?.clips ?? [];
 
-  const jobData = job.data;
-  const isActive = jobData ? jobIsActive(jobData) : false;
-
-  const scenes = jobData?.scenes ?? [];
-  const clips = jobData?.clips ?? [];
+  const selectJob = (id: string | null) => {
+    setSelectedJobId(id);
+    setSelectedSceneIds(new Set());
+    setActiveTab("scenes");
+    setHistoryOpen(false);
+  };
 
   const toggleScene = (id: string) => {
-    setSelectedSceneIds((prev) => {
-      const next = new Set(prev);
+    setSelectedSceneIds(previous => {
+      const next = new Set(previous);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
   };
 
-  const onJobCreated = (id: string) => {
-    setSelectedJobId(id);
-    setSelectedSceneIds(new Set());
-    setActiveTab("scenes");
-  };
-
-  const connected = health.data?.vllm_connected ?? false;
-  const backendUp = !!health.data;
-
   return (
-    <div className="flex min-h-[100dvh] flex-col overflow-hidden bg-surface">
-      {/* Skip to content link */}
-      <a href="#main-content" className="skip-link">
-        Skip to content
-      </a>
-
-      {/* Header */}
-      <header className="relative z-10 flex items-center justify-between border-b border-border bg-surface-raised/80 px-5 py-3.5 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-muted">
-            <Scissors className="h-4 w-4 text-accent" />
-          </div>
-          <div className="flex items-baseline gap-2.5">
-            <h1 className="text-base font-semibold tracking-tight text-zinc-100">
-              Gemma Clipper
-            </h1>
-            {health.data?.version && (
-              <span className="rounded-md bg-surface-overlay px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-zinc-500">
-                v{health.data.version}
-              </span>
-            )}
-          </div>
+    <div className="studio-shell">
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <header className="studio-header">
+        <button className="studio-brand" onClick={() => selectJob(null)} aria-label="Gemma Clipper home">
+          <span className="studio-mark"><Scissors size={21} /></span>
+          <span>gemma<span className="brand-light">clipper</span><small>THE LOCAL VIDEO STUDIO</small></span>
+        </button>
+        <div className="header-context"><span>Workspace</span><span className="context-slash">/</span>Studio</div>
+        <div className="studio-connection" role="status">
+          {health.data ? <Wifi size={14} /> : <WifiOff size={14} />}
+          <span>{health.isPending ? "Connecting" : health.data ? "API connected" : "API offline"}</span>
         </div>
-
-        <div className="flex items-center gap-4">
-          {/* Backend status */}
-          <div className="flex items-center gap-2">
-            {backendUp ? (
-              <Wifi className="h-3.5 w-3.5 text-accent" />
-            ) : (
-              <WifiOff className="h-3.5 w-3.5 text-red-400" />
-            )}
-            <span
-              className={`text-xs font-medium ${backendUp ? "text-zinc-400" : "text-red-400"}`}
-            >
-              {backendUp ? "Connected" : "Offline"}
-            </span>
-          </div>
-
-          {/* vLLM status */}
-          {backendUp && (
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-block h-2 w-2 rounded-full ${
-                  connected
-                    ? "bg-accent shadow-[0_0_6px_rgba(52,211,153,0.4)]"
-                    : "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.3)]"
-                }`}
-              />
-              <span className="text-xs text-zinc-500">
-                {connected ? "vLLM" : "vLLM offline"}
-              </span>
-            </div>
-          )}
-        </div>
+        <button className="history-toggle" onClick={() => setHistoryOpen(!historyOpen)} aria-expanded={historyOpen} aria-controls="project-sidebar" aria-label="Toggle projects"><PanelLeft size={19} /></button>
       </header>
 
-      {/* Body: sidebar + main */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar */}
-        <aside className="flex w-[280px] shrink-0 flex-col border-r border-border bg-surface-raised">
-          {/* Upload panel */}
-          <div className="border-b border-border p-4">
-            <VideoUpload onJobCreated={onJobCreated} />
-          </div>
-
-          {/* Job list */}
-          <nav className="flex-1 overflow-y-auto p-2" aria-label="Job history">
-            <JobList
-              selectedJobId={selectedJobId}
-              onSelect={(id) => {
-                setSelectedJobId(id);
-                setSelectedSceneIds(new Set());
-              }}
-            />
+      <div className="studio-body">
+        <aside id="project-sidebar" className={`project-sidebar ${historyOpen ? "is-open" : ""}`}>
+          <button className="new-project" onClick={() => selectJob(null)}><Plus size={17} /> New project <span>↗</span></button>
+          <div className="sidebar-section-title"><Film size={14} /><h2>Your projects</h2></div>
+          <nav className="project-history" aria-label="Project history">
+            <JobList selectedJobId={selectedJobId} onSelect={selectJob} onDeleted={id => { if (id === selectedJobId) selectJob(null); }} />
           </nav>
+          <div className="studio-engine">
+            <span className={`engine-indicator ${health.data?.vllm_connected ? "is-ready" : ""}`} />
+            <div><strong>Gemma multimodal</strong><span>{health.data?.vllm_connected ? "Model connected" : "Model unavailable"}</span></div>
+            <span className="engine-label">LOCAL</span>
+          </div>
+          <p className="sidebar-footnote">Your footage. Your machine.</p>
         </aside>
 
-        {/* Main content area */}
-        <main id="main-content" className="flex flex-1 flex-col overflow-hidden bg-surface">
-          {!selectedJobId ? (
-            /* Empty state */
-            <div className="flex flex-1 items-center justify-center">
-              <div className="relative text-center">
-                {/* Ambient glow behind icon */}
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-32 w-32 rounded-full bg-accent-glow blur-2xl" />
-                <Film className="relative mx-auto mb-5 h-14 w-14 text-zinc-700" />
-                <h2 className="relative text-lg font-semibold text-zinc-300 text-balance">
-                  Upload a video or paste a YouTube URL
-                </h2>
-                <p className="relative mt-2 text-sm text-zinc-500 text-pretty">
-                  AI detects the best moments and generates clips automatically
-                </p>
+        <main id="main-content" className="studio-main" tabIndex={-1}>
+          {!selectedJobId ? <StudioWelcome onJobCreated={selectJob} /> : (
+            <div className="project-workspace">
+              <div className="project-heading">
+                <div><p className="eyebrow">PROJECT / {data?.status ?? "LOADING"}</p><h1>{data?.source_name || "Opening your project…"}</h1></div>
+                {data?.video_duration != null && <span className="project-duration">{Math.floor(data.video_duration / 60)}m {Math.floor(data.video_duration % 60)}s <span>source footage</span></span>}
               </div>
-            </div>
-          ) : (
-            <>
-              {/* Job header bar */}
-              <div className="flex items-center justify-between border-b border-border bg-surface-raised/50 px-6 py-3.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <ChevronRight className="h-4 w-4 text-zinc-600 shrink-0" />
-                  <h2 className="truncate text-sm font-semibold text-zinc-200">
-                    {jobData?.source_name || selectedJobId.slice(0, 12)}
-                  </h2>
-                  {jobData?.video_duration != null && (
-                    <span className="shrink-0 rounded-md bg-surface-overlay px-2 py-0.5 font-mono text-[10px] tabular-nums text-zinc-500">
-                      {formatDuration(jobData.video_duration)}
-                    </span>
-                  )}
-                </div>
-
-                {/* Tabs */}
-                {jobData?.status === "complete" && (
-                  <div className="flex gap-1 rounded-lg bg-surface-overlay p-0.5">
-                    <button
-                      onClick={() => setActiveTab("scenes")}
-                      className={`focus-ring flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
-                        activeTab === "scenes"
-                          ? "bg-surface-raised text-zinc-200 shadow-card"
-                          : "text-zinc-500 hover:text-zinc-300"
-                      }`}
-                    >
-                      <LayoutGrid className="h-3.5 w-3.5" />
-                      Scenes ({scenes.length})
-                    </button>
-                    <button
-                      onClick={() => setActiveTab("clips")}
-                      className={`focus-ring flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
-                        activeTab === "clips"
-                          ? "bg-surface-raised text-zinc-200 shadow-card"
-                          : "text-zinc-500 hover:text-zinc-300"
-                      }`}
-                    >
-                      <List className="h-3.5 w-3.5" />
-                      Clips ({clips.length})
-                    </button>
+              {job.isPending && <div className="project-loading" role="status"><span /><span /><span /><p>Loading your project…</p></div>}
+              {job.isError && <div className="studio-error" role="alert"><AlertTriangle size={22} /><h2>Could not open this project</h2><p>Check the API connection, then try again.</p><button className="new-project" onClick={() => job.refetch()}>Retry</button></div>}
+              {data && jobIsActive(data) && <JobProgress status={data.status} progress={data.progress} error={data.error} />}
+              {data?.status === "failed" && <div className="studio-error" role="alert"><AlertTriangle size={22} /><h2>Processing failed</h2><p>{data.error || "Start a new project to try another video."}</p></div>}
+              {data?.status === "complete" && <>
+                <div className="project-toolbar">
+                  <div className="project-tabs" aria-label="Project views">
+                    <button onClick={() => setActiveTab("scenes")} aria-pressed={activeTab === "scenes"}>Detected scenes <span>{scenes.length}</span></button>
+                    <button onClick={() => setActiveTab("clips")} aria-pressed={activeTab === "clips"}>Your clips <span>{clips.length}</span></button>
                   </div>
-                )}
-              </div>
-
-              {/* Content area */}
-              <div className="flex flex-1 overflow-hidden">
-                <div className="flex-1 overflow-y-auto p-6">
-                  {/* Progress for active jobs */}
-                  {isActive && jobData && (
-                    <div className="animate-fade-in">
-                      <JobProgress
-                        status={jobData.status}
-                        progress={jobData.progress}
-                        error={jobData.error}
-                      />
-                    </div>
-                  )}
-
-                  {/* Failed state */}
-                  {jobData?.status === "failed" && (
-                    <div className="animate-fade-in rounded-2xl border border-red-500/15 bg-red-500/5 p-6 text-center">
-                      <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-red-400" />
-                      <p className="text-sm font-semibold text-red-300">
-                        Processing failed
-                      </p>
-                      {jobData.error && (
-                        <p className="mt-1.5 text-sm text-red-400/70">
-                          {jobData.error}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Complete: scenes or clips */}
-                  {jobData?.status === "complete" && (
-                    <div className="animate-fade-in">
-                      {activeTab === "scenes" ? (
-                        <SceneList
-                          scenes={scenes}
-                          selectedIds={selectedSceneIds}
-                          onToggle={toggleScene}
-                        />
-                      ) : (
-                        <ClipPreview clips={clips} />
-                      )}
-                    </div>
-                  )}
+                  <span className="selection-hint">{selectedSceneIds.size ? `${selectedSceneIds.size} selected` : "Ranked by interest"}<ArrowUpRight size={14} /></span>
                 </div>
-
-                {/* Export sidebar (visible when complete) */}
-                {jobData?.status === "complete" && clips.length > 0 && (
-                  <aside className="w-[280px] shrink-0 overflow-y-auto border-l border-border bg-surface-raised/50 p-4 animate-fade-in">
-                    <ExportPanel
-                      jobId={jobData.id}
-                      clips={clips}
-                      selectedSceneIds={selectedSceneIds}
-                    />
-                  </aside>
-                )}
-              </div>
-            </>
+                <div className={`project-content ${clips.length ? "has-export" : ""}`}>
+                  <section className="project-scenes" aria-label={activeTab === "scenes" ? "Detected scenes" : "Generated clips"}>
+                    {activeTab === "scenes" ? <SceneList scenes={scenes} selectedIds={selectedSceneIds} onToggle={toggleScene} /> : <ClipPreview clips={clips} />}
+                  </section>
+                  {clips.length > 0 && <aside className="project-export"><ExportPanel key={data.id} jobId={data.id} clips={clips} selectedSceneIds={selectedSceneIds} /></aside>}
+                </div>
+              </>}
+            </div>
           )}
         </main>
       </div>

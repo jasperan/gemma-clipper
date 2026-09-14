@@ -5,6 +5,7 @@ import type { JobStatus } from "../api/client";
 interface Props {
   selectedJobId: string | null;
   onSelect: (id: string) => void;
+  onDeleted: (id: string) => void;
 }
 
 const STATUS_COLORS: Record<JobStatus, string> = {
@@ -39,7 +40,7 @@ function timeAgo(dateStr: string): string {
   return `${days}d ago`;
 }
 
-export default function JobList({ selectedJobId, onSelect }: Props) {
+export default function JobList({ selectedJobId, onSelect, onDeleted }: Props) {
   const { data: jobs, isLoading, error } = useJobs();
   const deleteMut = useDeleteJob();
 
@@ -61,28 +62,26 @@ export default function JobList({ selectedJobId, onSelect }: Props) {
 
   if (!jobs || jobs.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-zinc-600">
+      <div className="history-empty">
         <Film className="mb-2 h-8 w-8" />
-        <p className="text-sm">No jobs yet</p>
+        <p>A fresh start.</p>
+        <span>Your projects will appear here.</span>
       </div>
     );
   }
 
   return (
-    <ul className="space-y-0.5" role="listbox" aria-label="Processing jobs">
+    <ul className="space-y-1" aria-label="Processing jobs">
       {jobs.map((job) => {
         const active = job.id === selectedJobId;
         const isRunning = ["pending", "downloading", "processing", "analyzing"].includes(job.status);
 
         return (
-          <li key={job.id} role="option" aria-selected={active}>
+          <li key={job.id} className={`project-item ${active ? "is-selected" : ""}`}>
             <button
               onClick={() => onSelect(job.id)}
-              className={`focus-ring group w-full rounded-lg px-3 py-2.5 text-left transition-all duration-200 ${
-                active
-                  ? "bg-surface-overlay shadow-card"
-                  : "hover:bg-surface-overlay/50"
-              }`}
+              className="project-select focus-ring"
+              aria-pressed={active}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -112,21 +111,17 @@ export default function JobList({ selectedJobId, onSelect }: Props) {
                   <span className="font-mono text-[10px] tabular-nums text-zinc-600">
                     {timeAgo(job.created_at)}
                   </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (confirm("Delete this job?")) {
-                        deleteMut.mutate(job.id);
-                      }
-                    }}
-                    className="focus-ring rounded-md p-1 text-zinc-700 opacity-0 transition-all duration-200 hover:bg-red-500/10 hover:text-red-400 group-hover:opacity-100 active:scale-90"
-                    aria-label={`Delete job ${job.source_name || job.id.slice(0, 8)}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
             </button>
+            <button
+              onClick={() => {
+                if (confirm("Delete this job?")) deleteMut.mutate(job.id, { onSuccess: () => onDeleted(job.id) });
+              }}
+              disabled={deleteMut.isPending}
+              className="project-delete focus-ring"
+              aria-label={`Delete job ${job.source_name || job.id.slice(0, 8)}`}
+            ><Trash2 size={14} /></button>
           </li>
         );
       })}

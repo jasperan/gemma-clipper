@@ -70,6 +70,7 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
             <button
               key={f}
               onClick={() => setFormat(f)}
+              aria-pressed={format === f}
               className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-semibold uppercase transition-all duration-200 ${
                 format === f
                   ? "bg-accent text-[#0c0c0e] shadow-glow"
@@ -92,6 +93,7 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
             <button
               key={ar.value}
               onClick={() => setAspectRatio(ar.value)}
+              aria-pressed={aspectRatio === ar.value}
               className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
                 aspectRatio === ar.value
                   ? "bg-accent text-[#0c0c0e]"
@@ -113,6 +115,7 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
           <button
             onClick={() => setAddCaptions((v) => !v)}
             role="switch"
+            aria-label="Captions"
             aria-checked={addCaptions}
             className={`focus-ring relative h-5 w-9 rounded-full transition-colors duration-200 ${
               addCaptions ? "bg-accent" : "bg-border-active"
@@ -131,6 +134,7 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
               <button
                 key={s}
                 onClick={() => setCaptionStyle(s)}
+                aria-pressed={captionStyle === s}
                 className={`focus-ring rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-all duration-200 ${
                   captionStyle === s
                     ? "bg-accent text-[#0c0c0e]"
