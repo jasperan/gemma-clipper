@@ -82,25 +82,31 @@ def analyze(
     min_duration: float = typer.Option(5.0, "--min-duration", help="Minimum clip duration (s)"),
     max_duration: float = typer.Option(60.0, "--max-duration", help="Maximum clip duration (s)"),
     output_dir: str = typer.Option("output", "--output-dir", "-o", help="Output directory"),
-    no_auto_clip: bool = typer.Option(False, "--no-auto-clip", help="Skip automatic clip selection"),
+    no_auto_clip: bool = typer.Option(
+        False, "--no-auto-clip", help="Skip automatic clip selection"
+    ),
     threshold: float = typer.Option(0.3, "--threshold", "-t", help="Scene-change threshold"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose logging"),
-    version: Optional[bool] = typer.Option(None, "--version", callback=_version_callback, is_eager=True, help="Show version"),
+    version: Optional[bool] = typer.Option(
+        None, "--version", callback=_version_callback, is_eager=True, help="Show version"
+    ),
 ) -> None:
     """Run the full analysis pipeline on a video.
 
     SOURCE can be a local MP4 file path or a YouTube URL.
     """
     _setup_logging(verbose)
-    asyncio.run(_analyze_impl(
-        source=source,
-        max_clips=max_clips,
-        min_duration=min_duration,
-        max_duration=max_duration,
-        output_dir=Path(output_dir),
-        no_auto_clip=no_auto_clip,
-        threshold=threshold,
-    ))
+    asyncio.run(
+        _analyze_impl(
+            source=source,
+            max_clips=max_clips,
+            min_duration=min_duration,
+            max_duration=max_duration,
+            output_dir=Path(output_dir),
+            no_auto_clip=no_auto_clip,
+            threshold=threshold,
+        )
+    )
 
 
 async def _analyze_impl(
@@ -147,15 +153,26 @@ async def _analyze_impl(
         # -- Stage 2: probe ------------------------------------------------
         task_probe = progress.add_task("Probing video...", total=1)
         meta = await probe_video(video_path)
-        progress.update(task_probe, completed=1, description=f"Probed: {meta.duration:.1f}s, {meta.width}x{meta.height}")
+        progress.update(
+            task_probe,
+            completed=1,
+            description=f"Probed: {meta.duration:.1f}s, {meta.width}x{meta.height}",
+        )
 
         # -- Stage 3: scene detection --------------------------------------
         task_scenes = progress.add_task("Detecting scenes...", total=1)
         scene_boundaries: list[SceneBoundary] = await detect_scenes(video_path, threshold)
-        progress.update(task_scenes, completed=1, description=f"Scenes: {len(scene_boundaries)} found")
+        progress.update(
+            task_scenes, completed=1, description=f"Scenes: {len(scene_boundaries)} found"
+        )
 
         if not scene_boundaries:
-            console.print(Panel("[yellow]No scene changes detected. Try lowering --threshold.[/yellow]", title="Warning"))
+            console.print(
+                Panel(
+                    "[yellow]No scene changes detected. Try lowering --threshold.[/yellow]",
+                    title="Warning",
+                )
+            )
             raise typer.Exit(code=0)
 
         # -- Stage 4: AI analysis ------------------------------------------
@@ -178,7 +195,9 @@ async def _analyze_impl(
                 settings=AnalysisSettings(),
                 total_duration=meta.duration,
             )
-        progress.update(task_ai, completed=len(scene_boundaries), description="AI analysis complete")
+        progress.update(
+            task_ai, completed=len(scene_boundaries), description="AI analysis complete"
+        )
 
         # -- Stage 5: ranking ----------------------------------------------
         task_rank = progress.add_task("Ranking scenes...", total=1)
@@ -189,7 +208,9 @@ async def _analyze_impl(
         clips = []
         if not no_auto_clip:
             task_clip = progress.add_task("Selecting clips...", total=1)
-            clips = select_best_clips(ranked, max_clips=max_clips, min_duration=min_duration, max_duration=max_duration)
+            clips = select_best_clips(
+                ranked, max_clips=max_clips, min_duration=min_duration, max_duration=max_duration
+            )
             progress.update(task_clip, completed=1, description=f"Selected {len(clips)} clips")
 
     # -- Display ranked scenes table -----------------------------------
@@ -204,7 +225,9 @@ async def _analyze_impl(
 
     for rs in ranked[:20]:
         dur = rs.end_time - rs.start_time
-        score_color = "green" if rs.final_score >= 0.6 else "yellow" if rs.final_score >= 0.3 else "red"
+        score_color = (
+            "green" if rs.final_score >= 0.6 else "yellow" if rs.final_score >= 0.3 else "red"
+        )
         scene_table.add_row(
             str(rs.rank),
             _format_time(rs.start_time),
@@ -274,12 +297,14 @@ async def _analyze_impl(
     results_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
 
     console.print()
-    console.print(Panel(
-        f"[green]Analysis complete.[/green]\n"
-        f"Scenes: {len(ranked)} ranked | Clips: {len(clips)} selected\n"
-        f"Results saved to: {results_path}",
-        title="Done",
-    ))
+    console.print(
+        Panel(
+            f"[green]Analysis complete.[/green]\n"
+            f"Scenes: {len(ranked)} ranked | Clips: {len(clips)} selected\n"
+            f"Results saved to: {results_path}",
+            title="Done",
+        )
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -290,7 +315,9 @@ async def _analyze_impl(
 @app.command()
 def scenes(
     source: str = typer.Argument(..., help="Path to MP4 file or YouTube URL"),
-    threshold: float = typer.Option(0.3, "--threshold", "-t", help="Scene-change threshold (0.0-1.0)"),
+    threshold: float = typer.Option(
+        0.3, "--threshold", "-t", help="Scene-change threshold (0.0-1.0)"
+    ),
     output_json: bool = typer.Option(False, "--json", "-j", help="Output as JSON"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose logging"),
 ) -> None:
@@ -456,9 +483,13 @@ async def _display_clips_from_db(job_id: str) -> None:
 def export_cmd(
     source: str = typer.Argument(..., help="Path to results JSON or video file"),
     fmt: str = typer.Option("mp4", "--format", "-f", help="Export format (mp4/webm/gif)"),
-    aspect_ratio: str = typer.Option("original", "--aspect-ratio", "-a", help="Aspect ratio (original/16:9/9:16/1:1)"),
+    aspect_ratio: str = typer.Option(
+        "original", "--aspect-ratio", "-a", help="Aspect ratio (original/16:9/9:16/1:1)"
+    ),
     captions: bool = typer.Option(False, "--captions", help="Add captions to exported clips"),
-    caption_style: str = typer.Option("default", "--caption-style", help="Caption style (default/bold/minimal)"),
+    caption_style: str = typer.Option(
+        "default", "--caption-style", help="Caption style (default/bold/minimal)"
+    ),
     crf: int = typer.Option(23, "--crf", help="CRF quality (0=lossless, 51=worst)"),
     max_width: Optional[int] = typer.Option(None, "--max-width", help="Maximum width in pixels"),
     output_dir: str = typer.Option("output/clips", "--output-dir", "-o", help="Output directory"),
@@ -466,16 +497,18 @@ def export_cmd(
 ) -> None:
     """Export clips from a previous analysis."""
     _setup_logging(verbose)
-    asyncio.run(_export_impl(
-        source=source,
-        fmt=fmt,
-        aspect_ratio=aspect_ratio,
-        captions=captions,
-        caption_style=caption_style,
-        crf=crf,
-        max_width=max_width,
-        output_dir=Path(output_dir),
-    ))
+    asyncio.run(
+        _export_impl(
+            source=source,
+            fmt=fmt,
+            aspect_ratio=aspect_ratio,
+            captions=captions,
+            caption_style=caption_style,
+            crf=crf,
+            max_width=max_width,
+            output_dir=Path(output_dir),
+        )
+    )
 
 
 async def _export_impl(
@@ -502,17 +535,23 @@ async def _export_impl(
         video_path = Path(data["video_path"])
         clip_list = data.get("clips", [])
         if not clip_list:
-            err_console.print(Panel("[yellow]No clips found in results file.[/yellow]", title="Info"))
+            err_console.print(
+                Panel("[yellow]No clips found in results file.[/yellow]", title="Info")
+            )
             raise typer.Exit(code=0)
         if not video_path.exists():
-            err_console.print(Panel(f"[red]Source video not found:[/red] {video_path}", title="Error"))
+            err_console.print(
+                Panel(f"[red]Source video not found:[/red] {video_path}", title="Error")
+            )
             raise typer.Exit(code=1)
     else:
-        err_console.print(Panel(
-            "[yellow]Provide a results JSON from a previous analysis.\n"
-            "Run 'gemma-clipper analyze' first.[/yellow]",
-            title="Info",
-        ))
+        err_console.print(
+            Panel(
+                "[yellow]Provide a results JSON from a previous analysis.\n"
+                "Run 'gemma-clipper analyze' first.[/yellow]",
+                title="Info",
+            )
+        )
         raise typer.Exit(code=1)
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -565,10 +604,12 @@ async def _export_impl(
         table.add_row(str(idx), str(p), fmt)
     console.print(table)
 
-    console.print(Panel(
-        f"[green]Exported {len(exported_paths)} clips to {output_dir}[/green]",
-        title="Done",
-    ))
+    console.print(
+        Panel(
+            f"[green]Exported {len(exported_paths)} clips to {output_dir}[/green]",
+            title="Done",
+        )
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -606,12 +647,14 @@ async def _download_impl(url: str, max_resolution: int, output_dir: Path) -> Non
         progress.update(task, completed=1, description="Download complete")
 
     console.print()
-    console.print(Panel(
-        f"[green]Downloaded:[/green] {result.title}\n"
-        f"Duration: {_format_time(result.duration)}\n"
-        f"Path: {result.path}",
-        title="Done",
-    ))
+    console.print(
+        Panel(
+            f"[green]Downloaded:[/green] {result.title}\n"
+            f"Duration: {_format_time(result.duration)}\n"
+            f"Path: {result.path}",
+            title="Done",
+        )
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -621,7 +664,12 @@ async def _download_impl(url: str, max_resolution: int, output_dir: Path) -> Non
 
 @app.command()
 def serve(
-    host: str = typer.Option("0.0.0.0", "--host", "-h", help="Bind host"),
+    host: str = typer.Option(
+        settings.api_host,
+        "--host",
+        "-h",
+        help="Bind host (default loopback; use 0.0.0.0 to expose on the network)",
+    ),
     port: int = typer.Option(8080, "--port", "-p", help="Bind port"),
     reload: bool = typer.Option(False, "--reload", help="Enable auto-reload for development"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose logging"),
@@ -630,11 +678,12 @@ def serve(
     _setup_logging(verbose)
     import uvicorn
 
-    console.print(Panel(
-        f"Starting server on [bold]{host}:{port}[/bold]\n"
-        f"Reload: {'on' if reload else 'off'}",
-        title="gemma-clipper API",
-    ))
+    console.print(
+        Panel(
+            f"Starting server on [bold]{host}:{port}[/bold]\nReload: {'on' if reload else 'off'}",
+            title="gemma-clipper API",
+        )
+    )
     uvicorn.run(
         "gemma_clipper.api.app:app",
         host=host,
@@ -652,23 +701,29 @@ def serve(
 @app.command()
 def captions(
     source: str = typer.Argument(..., help="Path to video file"),
-    model: str = typer.Option("base", "--model", "-m", help="Whisper model size (tiny/base/small/medium/large)"),
+    model: str = typer.Option(
+        "base", "--model", "-m", help="Whisper model size (tiny/base/small/medium/large)"
+    ),
     fmt: str = typer.Option("srt", "--format", "-f", help="Caption format (srt/vtt)"),
     burn: bool = typer.Option(False, "--burn", "-b", help="Burn captions into the video"),
-    style: str = typer.Option("default", "--style", "-s", help="Caption style (default/bold/minimal)"),
+    style: str = typer.Option(
+        "default", "--style", "-s", help="Caption style (default/bold/minimal)"
+    ),
     output_dir: str = typer.Option("output", "--output-dir", "-o", help="Output directory"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose logging"),
 ) -> None:
     """Transcribe and generate captions for a video."""
     _setup_logging(verbose)
-    asyncio.run(_captions_impl(
-        source=source,
-        model=model,
-        fmt=fmt,
-        burn=burn,
-        style=style,
-        output_dir=Path(output_dir),
-    ))
+    asyncio.run(
+        _captions_impl(
+            source=source,
+            model=model,
+            fmt=fmt,
+            burn=burn,
+            style=style,
+            output_dir=Path(output_dir),
+        )
+    )
 
 
 async def _captions_impl(
@@ -701,7 +756,11 @@ async def _captions_impl(
     ) as progress:
         task_tr = progress.add_task("Transcribing...", total=1)
         transcript = await transcribe(video_path, model_name=model)
-        progress.update(task_tr, completed=1, description=f"Transcribed: {len(transcript.segments)} segments ({transcript.language})")
+        progress.update(
+            task_tr,
+            completed=1,
+            description=f"Transcribed: {len(transcript.segments)} segments ({transcript.language})",
+        )
 
         # Generate caption file
         stem = video_path.stem
@@ -743,13 +802,15 @@ async def _captions_impl(
         table.add_row("...", "...", f"({len(transcript.segments) - 10} more segments)")
     console.print(table)
 
-    console.print(Panel(
-        f"[green]Transcription complete.[/green]\n"
-        f"Language: {transcript.language}\n"
-        f"Segments: {len(transcript.segments)}\n"
-        f"Caption file: {caption_path}",
-        title="Done",
-    ))
+    console.print(
+        Panel(
+            f"[green]Transcription complete.[/green]\n"
+            f"Language: {transcript.language}\n"
+            f"Segments: {len(transcript.segments)}\n"
+            f"Caption file: {caption_path}",
+            title="Done",
+        )
+    )
 
 
 # ---------------------------------------------------------------------------

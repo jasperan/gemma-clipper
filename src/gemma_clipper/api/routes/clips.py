@@ -87,6 +87,15 @@ async def export_clips(job_id: str, req: ExportRequest) -> list[str]:
     if not clip_rows:
         raise HTTPException(status_code=404, detail="No clips found to export.")
 
+    if req.add_captions:
+        # The API export path does not burn captions in (the CLI does):
+        # record the request loudly instead of silently ignoring it.
+        logger.warning(
+            "add_captions requested for job %s but is not implemented in the API export path; "
+            "exporting without captions.",
+            job_id,
+        )
+
     opts = ExportOptions(
         format=req.format.value,
         crf=req.crf,

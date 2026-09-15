@@ -150,12 +150,18 @@ async def burn_captions(
     escaped_srt = str(srt_path).replace("\\", "\\\\").replace(":", "\\:")
 
     cmd = [
-        "ffmpeg", "-y",
-        "-i", str(video_path),
-        "-vf", f"subtitles={escaped_srt}:force_style='{force_style}'",
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-c:a", "copy",
+        "ffmpeg",
+        "-y",
+        "-i",
+        str(video_path),
+        "-vf",
+        f"subtitles={escaped_srt}:force_style='{force_style}'",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-c:a",
+        "copy",
         str(output),
     ]
     await run_cmd(*cmd)

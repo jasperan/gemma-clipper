@@ -15,7 +15,7 @@ from gemma_clipper.config import settings
 from gemma_clipper.core.scenes import detect_scenes
 from gemma_clipper.core.silence import detect_silence
 from gemma_clipper.core.video import extract_frame, probe_video
-from gemma_clipper.core.youtube import download_video
+from gemma_clipper.core.youtube import download_video, is_allowed_youtube_url
 from gemma_clipper.db import get_db
 
 logger = logging.getLogger(__name__)
@@ -116,6 +116,8 @@ async def process_job(job_id: str) -> None:
         # ---- Step 1: YouTube download (if needed) ----
         if source_type == "youtube":
             youtube_url = config.get("youtube_url", job_row["source_name"])
+            if not is_allowed_youtube_url(str(youtube_url)):
+                raise ValueError(f"Refusing to download from a non-YouTube URL: {youtube_url!r}")
             await _update_job(job_id, status="downloading", progress=0.05)
 
             result = await download_video(youtube_url, settings.upload_dir)
@@ -170,14 +172,16 @@ async def process_job(job_id: str) -> None:
             # Determine silence overlap for this scene.
             is_silent = _scene_overlaps_silence(sb.start_time, sb.end_time, silence_regions)
 
-            scene_records.append({
-                "id": scene_id,
-                "start_time": sb.start_time,
-                "end_time": sb.end_time,
-                "duration": sb.duration,
-                "thumbnail_path": str(thumb_path) if thumb_path else None,
-                "is_silent": is_silent,
-            })
+            scene_records.append(
+                {
+                    "id": scene_id,
+                    "start_time": sb.start_time,
+                    "end_time": sb.end_time,
+                    "duration": sb.duration,
+                    "thumbnail_path": str(thumb_path) if thumb_path else None,
+                    "is_silent": is_silent,
+                }
+            )
 
         await _update_job(job_id, progress=0.50)
 
@@ -210,7 +214,9 @@ async def process_job(job_id: str) -> None:
         max_clips = config.get("max_clips", 10)
         min_dur = config.get("min_clip_duration", 5.0)
         max_dur = config.get("max_clip_duration", 60.0)
-        selections = select_best_clips(ranked, max_clips=max_clips, min_duration=min_dur, max_duration=max_dur)
+        selections = select_best_clips(
+            ranked, max_clips=max_clips, min_duration=min_dur, max_duration=max_dur
+        )
 
         await _update_job(job_id, progress=0.85)
 
@@ -273,7 +279,9 @@ async def process_job(job_id: str) -> None:
             scenes_found=len(scene_records),
             clips_generated=len(selections),
         )
-        logger.info("Job %s complete: %d scenes, %d clips.", job_id, len(scene_records), len(selections))
+        logger.info(
+            "Job %s complete: %d scenes, %d clips.", job_id, len(scene_records), len(selections)
+        )
 
     except Exception as exc:
         logger.exception("Job %s failed: %s", job_id, exc)

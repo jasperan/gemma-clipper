@@ -34,9 +34,12 @@ async def detect_scenes(
     """
     cmd = [
         "ffmpeg",
-        "-i", str(video_path),
-        "-vf", f"select='gt(scene,{threshold})',showinfo",
-        "-f", "null",
+        "-i",
+        str(video_path),
+        "-vf",
+        f"select='gt(scene,{threshold})',showinfo",
+        "-f",
+        "null",
         "-",
     ]
     proc = await asyncio.create_subprocess_exec(

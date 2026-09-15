@@ -1,9 +1,12 @@
+# Published ports are bound to loopback on purpose: neither the API nor vLLM has
+# any authentication, and the API can read every stored clip. Change "127.0.0.1"
+# to "0.0.0.0" only if you deliberately want other machines to reach them.
 services:
   vllm:
     image: vllm/vllm-openai:latest
     runtime: nvidia
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - huggingface-cache:/root/.cache/huggingface
     environment:
@@ -26,7 +29,7 @@ services:
   api:
     build: .
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./uploads:/app/uploads
       - ./output:/app/output
@@ -39,7 +42,7 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     depends_on:
       - api
 
