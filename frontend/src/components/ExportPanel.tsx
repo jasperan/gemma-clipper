@@ -52,28 +52,28 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-surface-raised p-4 space-y-4 shadow-card" aria-label="Export options">
-      <h3 className="text-sm font-semibold text-zinc-200 flex items-center gap-2.5">
+    <section className="rounded-xl border border-border bg-surface-raised p-4 space-y-4 shadow-card" aria-label="Export options">
+      <h3 className="text-sm font-medium text-zinc-200 flex items-center gap-2">
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-accent-muted">
-          <Download className="h-3.5 w-3.5 text-accent" />
+          <Download className="h-4 w-4 text-accent" />
         </div>
         Export
       </h3>
 
       {/* Format */}
       <fieldset>
-        <legend className="mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-500">
-          <FileVideo className="h-3 w-3" /> Format
+        <legend className="mb-2 flex items-center gap-2 text-xs font-medium text-zinc-500">
+          <FileVideo className="h-3.5 w-3.5" /> Format
         </legend>
-        <div className="flex gap-1.5">
+        <div className="flex gap-2">
           {FORMATS.map((f) => (
             <button
               key={f}
               onClick={() => setFormat(f)}
               aria-pressed={format === f}
-              className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-semibold uppercase transition-all duration-200 ${
+              className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200 ${
                 format === f
-                  ? "bg-accent text-[#0c0c0e] shadow-glow"
+                  ? "bg-accent text-surface"
                   : "bg-surface-overlay text-zinc-500 hover:text-zinc-300 hover:bg-border"
               }`}
             >
@@ -85,18 +85,18 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
 
       {/* Aspect ratio */}
       <fieldset>
-        <legend className="mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-500">
-          <Ratio className="h-3 w-3" /> Aspect ratio
+        <legend className="mb-2 flex items-center gap-2 text-xs font-medium text-zinc-500">
+          <Ratio className="h-3.5 w-3.5" /> Aspect ratio
         </legend>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {ASPECT_RATIOS.map((ar) => (
             <button
               key={ar.value}
               onClick={() => setAspectRatio(ar.value)}
               aria-pressed={aspectRatio === ar.value}
-              className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
+              className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200 ${
                 aspectRatio === ar.value
-                  ? "bg-accent text-[#0c0c0e]"
+                  ? "bg-accent text-surface"
                   : "bg-surface-overlay text-zinc-500 hover:text-zinc-300 hover:bg-border"
               }`}
             >
@@ -107,10 +107,10 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
       </fieldset>
 
       {/* Captions */}
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <label className="flex items-center justify-between cursor-pointer group">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 group-hover:text-zinc-400 transition-colors">
-            <Type className="h-3 w-3" /> Captions
+          <span className="flex items-center gap-2 text-xs font-medium text-zinc-500 group-hover:text-zinc-400 transition-colors">
+            <Type className="h-3.5 w-3.5" /> Captions
           </span>
           <button
             onClick={() => setAddCaptions((v) => !v)}
@@ -122,22 +122,22 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
             }`}
           >
             <span
-              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all duration-200 ${
+              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-[left] duration-200 ${
                 addCaptions ? "left-[18px]" : "left-0.5"
               }`}
             />
           </button>
         </label>
         {addCaptions && (
-          <div className="flex gap-1.5 animate-fade-in">
+          <div className="flex gap-2 animate-fade-in">
             {CAPTION_STYLES.map((s) => (
               <button
                 key={s}
                 onClick={() => setCaptionStyle(s)}
                 aria-pressed={captionStyle === s}
-                className={`focus-ring rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-all duration-200 ${
+                className={`focus-ring rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-colors duration-200 ${
                   captionStyle === s
-                    ? "bg-accent text-[#0c0c0e]"
+                    ? "bg-accent text-surface"
                     : "bg-surface-overlay text-zinc-500 hover:text-zinc-300"
                 }`}
               >
@@ -151,8 +151,8 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
       {/* Quality (CRF) */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-500">
-            <Gauge className="h-3 w-3" /> Quality (CRF)
+          <span className="flex items-center gap-2 text-xs font-medium text-zinc-500">
+            <Gauge className="h-3.5 w-3.5" /> Quality (CRF)
           </span>
           <span className="font-mono text-xs tabular-nums text-zinc-400">{crf}</span>
         </div>
@@ -165,7 +165,7 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
           className="w-full accent-accent"
           aria-label="Video quality CRF value"
         />
-        <div className="flex justify-between mt-1 text-[10px] text-zinc-600">
+        <div className="flex justify-between mt-2 text-[11px] text-zinc-600">
           <span>Higher quality</span>
           <span>Smaller file</span>
         </div>
@@ -190,15 +190,14 @@ export default function ExportPanel({ jobId, clips, selectedSceneIds }: Props) {
       </div>
 
       {/* Export button */}
-      <div className="pt-1">
+      <div className="pt-0">
         <button
           onClick={() => doExport(selectedClipIds)}
           disabled={exportMut.isPending || selectedClipIds.length === 0}
-          className="focus-ring w-full rounded-xl bg-accent py-3 text-sm font-semibold text-[#0c0c0e]
+          className="focus-ring w-full rounded-lg bg-accent py-3 text-sm font-medium text-surface
                      hover:bg-accent-dim active:scale-[0.98]
                      disabled:opacity-30 disabled:cursor-not-allowed
-                     transition-all duration-200 flex items-center justify-center gap-2
-                     shadow-glow"
+                     transition-colors duration-200 flex items-center justify-center gap-2"
         >
           {exportMut.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

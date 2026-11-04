@@ -19,7 +19,7 @@ export default function ClipPreview({ clips }: Props) {
   if (clips.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-zinc-600">
-        <Scissors className="mb-3 h-10 w-10" />
+        <Scissors className="mb-4 h-6 w-6" />
         <p className="text-sm font-medium">No clips generated yet</p>
         <p className="mt-1 text-xs text-zinc-700">Clips will appear here after processing</p>
       </div>
@@ -31,8 +31,8 @@ export default function ClipPreview({ clips }: Props) {
       {clips.map((clip, idx) => (
         <article
           key={clip.id}
-          className="rounded-2xl bg-surface-raised shadow-card overflow-hidden transition-all duration-300 hover:shadow-card-hover animate-fade-in"
-          style={{ animationDelay: `${idx * 60}ms` }}
+          className="rounded-xl bg-surface-raised shadow-card overflow-hidden transition-shadow duration-200 hover:shadow-card-hover animate-fade-in"
+          style={{ animationDelay: `${Math.min(idx, 2) * 40}ms` }}
         >
           {/* Video player for exported clips */}
           {clip.exported_path && (
@@ -51,14 +51,14 @@ export default function ClipPreview({ clips }: Props) {
           <div className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="inline-flex items-center justify-center h-5 min-w-[1.5rem] rounded-md bg-surface-overlay font-mono text-[10px] font-semibold tabular-nums text-zinc-400">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="inline-flex items-center justify-center h-5 min-w-[1.5rem] rounded bg-surface-overlay font-mono text-[11px] font-medium tabular-nums text-zinc-400">
                     {idx + 1}
                   </span>
                   <span className="font-mono text-xs tabular-nums text-zinc-500">
                     {formatTime(clip.start_time)} - {formatTime(clip.end_time)}
                   </span>
-                  <span className="font-mono text-[10px] tabular-nums text-zinc-600">
+                  <span className="font-mono text-[11px] tabular-nums text-zinc-600">
                     ({clip.duration.toFixed(1)}s)
                   </span>
                 </div>
@@ -69,9 +69,9 @@ export default function ClipPreview({ clips }: Props) {
 
               <div className="flex items-center gap-2 shrink-0">
                 {/* Score */}
-                <div className="flex items-center gap-1 rounded-lg bg-amber-400/8 ring-1 ring-amber-400/15 px-2.5 py-1">
-                  <Star className="h-3 w-3 text-amber-400" />
-                  <span className="font-mono text-xs font-semibold tabular-nums text-amber-400">
+                <div className="flex items-center gap-1.5 rounded ring-1 ring-accent/20 bg-surface-overlay px-2 py-1">
+                  <Star className="h-3.5 w-3.5 text-accent" />
+                  <span className="font-mono text-[11px] font-medium tabular-nums text-accent">
                     {(clip.interest_score * 10).toFixed(1)}
                   </span>
                 </div>
@@ -81,7 +81,7 @@ export default function ClipPreview({ clips }: Props) {
                   <a
                     href={clipDownloadUrl(clip.id)}
                     download
-                    className="focus-ring rounded-lg bg-accent p-2 text-[#0c0c0e] hover:bg-accent-dim active:scale-95 transition-all duration-200"
+                    className="focus-ring rounded-lg bg-accent p-2 text-surface hover:bg-accent-dim active:scale-[0.98] transition-colors duration-200"
                     title="Download clip"
                     aria-label={`Download clip ${idx + 1}`}
                   >
@@ -99,9 +99,9 @@ export default function ClipPreview({ clips }: Props) {
             </div>
 
             {/* Interest score bar */}
-            <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-overlay">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-sm bg-surface-overlay">
               <div
-                className="h-full rounded-full bg-accent/50 transition-all duration-500"
+                className="h-full rounded-sm bg-accent/50 transition-[width] duration-500"
                 style={{
                   width: `${Math.min(100, clip.interest_score * 100)}%`,
                 }}

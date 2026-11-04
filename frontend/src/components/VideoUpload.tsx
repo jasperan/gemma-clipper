@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Upload, Youtube, Settings2, Loader2, AlertCircle } from "lucide-react";
+import { Upload, Youtube, Settings2, Loader2, AlertCircle, ArrowUpRight } from "lucide-react";
 import { useCreateUploadJob, useCreateYouTubeJob } from "../hooks/useJobs";
 
 interface Props {
@@ -87,7 +87,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
   const error = uploadMut.error || ytMut.error;
 
   return (
-    <div className="video-upload space-y-3.5">
+    <div className="video-upload space-y-4">
       {/* Drop zone */}
       <div
         onDragOver={(e) => {
@@ -109,10 +109,10 @@ export default function VideoUpload({ onJobCreated }: Props) {
         }}
         className={`
           upload-dropzone focus-ring relative cursor-pointer rounded-xl border-2 border-dashed
-          transition-all duration-250 p-6 text-center group
+          transition-colors duration-200 p-6 text-center group
           ${
             dragOver
-              ? "border-accent bg-accent-muted scale-[1.01]"
+              ? "border-accent bg-accent-muted"
               : "border-border-hover hover:border-zinc-500 bg-surface-overlay/50 hover:bg-surface-overlay"
           }
           ${busy ? "pointer-events-none opacity-50" : ""}
@@ -127,21 +127,21 @@ export default function VideoUpload({ onJobCreated }: Props) {
           aria-label="Upload video file"
         />
         <div className="flex h-10 w-10 mx-auto mb-3 items-center justify-center rounded-lg bg-surface-overlay transition-colors group-hover:bg-border">
-          <Upload className="h-5 w-5 text-zinc-400 transition-transform group-hover:-translate-y-0.5" />
+          <Upload className="h-4 w-4 text-zinc-400" />
         </div>
         <p className="text-sm font-medium text-zinc-300">
           Drop your footage here
         </p>
-        <span className="upload-browse">or browse files <span aria-hidden="true">↗</span></span>
+        <span className="upload-browse">or browse files <ArrowUpRight size={14} aria-hidden="true" /></span>
         <p className="mt-1 text-xs text-zinc-500">
           MP4, MOV, AVI, MKV, WebM
         </p>
 
         {uploadPct !== null && (
           <div className="mt-4 animate-fade-in">
-            <div className="h-1.5 w-full rounded-full bg-border overflow-hidden">
+            <div className="h-2 w-full rounded-sm bg-border overflow-hidden">
               <div
-                className="h-full rounded-full bg-accent transition-all duration-300 ease-out"
+                className="h-full rounded-sm bg-accent transition-[width] duration-300 ease-out"
                 style={{ width: `${uploadPct}%` }}
               />
             </div>
@@ -153,7 +153,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
       {/* Divider */}
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-border" />
-        <span className="text-[10px] text-zinc-600 uppercase tracking-widest font-medium">
+        <span className="text-[11px] text-zinc-600 tracking-[0.06em] font-medium">
           or
         </span>
         <div className="h-px flex-1 bg-border" />
@@ -166,7 +166,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
           <input
             type="url"
             aria-label="YouTube video URL"
-            placeholder="Paste YouTube URL..."
+            placeholder="Paste a YouTube URL"
             value={youtubeUrl}
             onChange={(e) => setYoutubeUrl(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && submitYouTube()}
@@ -179,10 +179,10 @@ export default function VideoUpload({ onJobCreated }: Props) {
         <button
           onClick={submitYouTube}
           disabled={busy || !youtubeUrl.trim()}
-          className="focus-ring rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-[#0c0c0e]
-                     hover:bg-accent-dim active:scale-[0.97]
+          className="focus-ring rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-surface
+                     hover:bg-accent-dim active:scale-[0.98]
                      disabled:opacity-30 disabled:cursor-not-allowed
-                     transition-all duration-200"
+                     transition-colors duration-200"
         >
           {ytMut.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -199,12 +199,12 @@ export default function VideoUpload({ onJobCreated }: Props) {
         aria-controls="clipping-options"
         className="focus-ring flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors duration-200"
       >
-        <Settings2 className={`h-3.5 w-3.5 transition-transform duration-200 ${showOptions ? "rotate-90" : ""}`} />
+        <Settings2 className={`h-4 w-4 transition-transform duration-200 ${showOptions ? "rotate-90" : ""}`} />
         {showOptions ? "Hide options" : "Clipping options"}
       </button>
 
       {showOptions && (
-        <div id="clipping-options" className="space-y-3 rounded-xl border border-border bg-surface-overlay p-4 animate-slide-up">
+        <div id="clipping-options" className="space-y-4 rounded-xl border border-border bg-surface-overlay p-4 animate-slide-up">
           {/* Auto-clip toggle */}
           <label className="flex items-center justify-between cursor-pointer group">
             <span className="text-sm text-zinc-300 group-hover:text-zinc-200 transition-colors">Auto-clip</span>
@@ -218,7 +218,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
               }`}
             >
               <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all duration-200 ${
+                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-[left] duration-200 ${
                   autoClip ? "left-[18px]" : "left-0.5"
                 }`}
               />
@@ -227,7 +227,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
 
           {/* Max clips */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-zinc-300">Max clips</span>
               <span className="font-mono text-xs tabular-nums text-zinc-500">{maxClips}</span>
             </div>
@@ -244,7 +244,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
 
           {/* Min duration */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-zinc-300">Min duration</span>
               <span className="font-mono text-xs tabular-nums text-zinc-500">{minDuration}s</span>
             </div>
@@ -261,7 +261,7 @@ export default function VideoUpload({ onJobCreated }: Props) {
 
           {/* Max duration */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-zinc-300">Max duration</span>
               <span className="font-mono text-xs tabular-nums text-zinc-500">{maxDuration}s</span>
             </div>

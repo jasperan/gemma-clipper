@@ -4,21 +4,21 @@ import VideoUpload from "./VideoUpload";
 export default function StudioWelcome({ onJobCreated }: { onJobCreated: (id: string) => void }) {
   return (
     <div className="studio-welcome">
-      <div className="welcome-kicker"><span className="eyebrow">FROM FOOTAGE TO FEELING</span><span>01 / CREATE</span></div>
+      <div className="welcome-kicker"><span className="eyebrow">Clipping studio</span><span>01 / Create</span></div>
       <section className="welcome-hero" aria-labelledby="welcome-title">
         <div className="welcome-copy">
-          <h1 id="welcome-title">Find the moments.<br />Make <em>the cut.</em></h1>
+          <h1 id="welcome-title">Find the moments.<br />Make <span className="hl">the cut.</span></h1>
           <p>Long footage, short stories. Let Gemma find the scenes worth keeping. You decide what makes the final cut.</p>
-          <div className="welcome-signature"><ScanLine size={17} /><span>AI scene detection. A human final cut.</span></div>
+          <div className="welcome-signature"><ScanLine size={14} /><span>Scene detection by Gemma, final cut by you</span></div>
         </div>
         <figure className="film-composition">
           <div className="film-still">
             <img src="/alpine-still.png" alt="Sunlit alpine peaks reflected in a quiet lake" width={1672} height={941} fetchPriority="high" />
             <div className="frame-guide" aria-hidden="true"><span>9:16</span></div>
-            <div className="film-caption"><span>A moment worth keeping.</span><span>16:9</span></div>
+            <div className="film-caption"><span>Frame guide</span><span>16:9</span></div>
           </div>
           <div className="film-timeline" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /></div>
-          <figcaption><span>THE POSSIBILITIES, IN FRAME</span><span>Illustrative preview <ArrowUpRight size={12} /></span></figcaption>
+          <figcaption><span>Illustrative preview</span><span>9:16 reframe <ArrowUpRight size={14} aria-hidden="true" /></span></figcaption>
         </figure>
       </section>
 
@@ -28,7 +28,7 @@ export default function StudioWelcome({ onJobCreated }: { onJobCreated: (id: str
           <VideoUpload onJobCreated={onJobCreated} />
         </div>
         <div className="intake-guide">
-          <p className="eyebrow">A LITTLE LESS EDITING.</p><h2>A little more<br /><em>storytelling.</em></h2>
+          <p className="eyebrow">How it works</p><h2>A little more<br /><span className="hl">storytelling.</span></h2>
           <ol>
             <li><span>01</span><div><strong>Bring the raw material</strong><p>A conversation, a journey, a first take.</p></div></li>
             <li><span>02</span><div><strong>Discover the highlights</strong><p>Review scenes ranked by interest.</p></div></li>
@@ -36,7 +36,7 @@ export default function StudioWelcome({ onJobCreated }: { onJobCreated: (id: str
           </ol>
         </div>
       </section>
-      <footer className="studio-footer"><span>MADE FOR THE MOMENTS THAT MATTER.</span><span>Powered by Gemma · Processed locally</span></footer>
+      <footer className="studio-footer"><span>Local video studio</span><span>Powered by Gemma · Processed locally</span></footer>
     </div>
   );
 }

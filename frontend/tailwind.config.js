@@ -34,15 +34,9 @@ export default {
           DEFAULT: "#e7b590",
           dim: "#f0c6a6",
           muted: "rgba(231, 181, 144, 0.12)",
-          glow: "rgba(231, 181, 144, 0.06)",
         },
       },
-      borderRadius: {
-        "2xl": "1rem",
-        "3xl": "1.25rem",
-      },
       boxShadow: {
-        glow: "0 0 24px -4px rgba(231, 181, 144, 0.12)",
         "card": "0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03)",
         "card-hover": "0 4px 16px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06)",
       },

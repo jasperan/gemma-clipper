@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Film, Trash2, Loader2 } from "lucide-react";
 import { useJobs, useDeleteJob } from "../hooks/useJobs";
 import type { JobStatus } from "../api/client";
@@ -43,11 +44,12 @@ function timeAgo(dateStr: string): string {
 export default function JobList({ selectedJobId, onSelect, onDeleted }: Props) {
   const { data: jobs, isLoading, error } = useJobs();
   const deleteMut = useDeleteJob();
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-5 w-5 animate-spin text-zinc-600" />
+        <Loader2 className="h-4 w-4 animate-spin text-zinc-600" />
       </div>
     );
   }
@@ -63,8 +65,8 @@ export default function JobList({ selectedJobId, onSelect, onDeleted }: Props) {
   if (!jobs || jobs.length === 0) {
     return (
       <div className="history-empty">
-        <Film className="mb-2 h-8 w-8" />
-        <p>A fresh start.</p>
+        <Film className="mb-2 h-5 w-5" />
+        <p>No projects yet</p>
         <span>Your projects will appear here.</span>
       </div>
     );
@@ -77,51 +79,66 @@ export default function JobList({ selectedJobId, onSelect, onDeleted }: Props) {
         const isRunning = ["pending", "downloading", "processing", "analyzing"].includes(job.status);
 
         return (
-          <li key={job.id} className={`project-item ${active ? "is-selected" : ""}`}>
-            <button
-              onClick={() => onSelect(job.id)}
-              className="project-select focus-ring"
-              aria-pressed={active}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
+          <li key={job.id}>
+            <div className={`project-item ${active ? "is-selected" : ""}`}>
+              <button
+                onClick={() => onSelect(job.id)}
+                className="project-select focus-ring"
+                aria-pressed={active}
+              >
+                <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-sm font-medium text-zinc-200">
                     {job.source_name || job.id.slice(0, 8)}
                   </p>
-                  <div className="mt-1 flex items-center gap-2.5">
-                    <span className="flex items-center gap-1.5">
-                      <span
-                        className={`inline-block h-1.5 w-1.5 rounded-full ${STATUS_COLORS[job.status]} ${
-                          isRunning ? "animate-pulse-slow" : ""
-                        }`}
-                      />
-                      <span className="text-xs text-zinc-500">
-                        {STATUS_LABELS[job.status]}
-                      </span>
-                    </span>
-                    {job.clips_generated > 0 && (
-                      <span className="font-mono text-xs tabular-nums text-zinc-600">
-                        {job.clips_generated} clip{job.clips_generated !== 1 ? "s" : ""}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  <span className="font-mono text-[10px] tabular-nums text-zinc-600">
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-600">
                     {timeAgo(job.created_at)}
                   </span>
                 </div>
+                <div className="mt-1 flex items-center gap-2 whitespace-nowrap">
+                  <span
+                    className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_COLORS[job.status]} ${
+                      isRunning ? "animate-pulse-slow" : ""
+                    }`}
+                  />
+                  <span className="text-xs text-zinc-500">{STATUS_LABELS[job.status]}</span>
+                  {job.clips_generated > 0 && (
+                    <span className="font-mono text-[11px] tabular-nums text-zinc-600">
+                      · {job.clips_generated} {job.clips_generated === 1 ? "clip" : "clips"}
+                    </span>
+                  )}
+                </div>
+              </button>
+              <button
+                onClick={() => setPendingDelete(job.id)}
+                disabled={deleteMut.isPending}
+                className="project-delete focus-ring"
+                aria-label={`Delete project ${job.source_name || job.id.slice(0, 8)}`}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+            {pendingDelete === job.id && (
+              <div className="project-confirm" role="group" aria-label="Confirm delete">
+                <span>Delete this project?</span>
+                <button
+                  className="danger focus-ring"
+                  disabled={deleteMut.isPending}
+                  onClick={() =>
+                    deleteMut.mutate(job.id, {
+                      onSuccess: () => {
+                        setPendingDelete(null);
+                        onDeleted(job.id);
+                      },
+                    })
+                  }
+                >
+                  {deleteMut.isPending ? "Deleting" : "Delete"}
+                </button>
+                <button className="quiet focus-ring" onClick={() => setPendingDelete(null)}>
+                  Cancel
+                </button>
               </div>
-            </button>
-            <button
-              onClick={() => {
-                if (confirm("Delete this job?")) deleteMut.mutate(job.id, { onSuccess: () => onDeleted(job.id) });
-              }}
-              disabled={deleteMut.isPending}
-              className="project-delete focus-ring"
-              aria-label={`Delete job ${job.source_name || job.id.slice(0, 8)}`}
-            ><Trash2 size={14} /></button>
+            )}
           </li>
         );
       })}
