@@ -3,65 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>gemma-clipper — AI Video Clipping with Gemma 4</title>
+<meta name="color-scheme" content="dark">
+<title>gemma-clipper — local video clipping with Gemma 4</title>
+<meta name="description" content="Slides for gemma-clipper: hands the footage to Gemma 4 on your own GPU, scores every scene and exports the clips.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Fragment+Mono:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --font-body: 'Bricolage Grotesque', system-ui, sans-serif;
-    --font-mono: 'Fragment Mono', 'SF Mono', Consolas, monospace;
-    --bg: #141210;
-    --surface: #1c1a17;
-    --surface2: #242220;
-    --surface-elevated: #2a2826;
-    --border: rgba(200, 180, 140, 0.08);
-    --border-bright: rgba(200, 180, 140, 0.18);
-    --text: #e8e2d4;
-    --text-dim: #8a8478;
-    --accent: #d97706;
-    --accent-dim: rgba(217, 119, 6, 0.12);
-    --green: #059669;
-    --green-dim: rgba(5, 150, 105, 0.12);
-    --blue: #0891b2;
-    --blue-dim: rgba(8, 145, 178, 0.12);
-    --red: #dc2626;
-    --red-dim: rgba(220, 38, 38, 0.10);
-    --code-bg: #0e0d0b;
-    --code-text: #d4cec0;
-  }
+    /* one olive ramp, tinted toward the cutting room */
+    --page: #0f100e;
+    --stage: #171816;
+    --raise: #1b1c19;
+    --panel: #20211e;
+    --line: #2e2f2a;
+    --line-soft: rgba(238, 238, 229, 0.07);
 
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #faf7f2;
-      --surface: #ffffff;
-      --surface2: #f5f0e6;
-      --surface-elevated: #fffdf5;
-      --border: rgba(30, 25, 15, 0.08);
-      --border-bright: rgba(30, 25, 15, 0.16);
-      --text: #1a1814;
-      --text-dim: #7a7468;
-      --accent: #b45309;
-      --accent-dim: rgba(180, 83, 9, 0.08);
-      --green: #047857;
-      --green-dim: rgba(4, 120, 87, 0.08);
-      --blue: #0e7490;
-      --blue-dim: rgba(14, 116, 144, 0.08);
-      --red: #b91c1c;
-      --red-dim: rgba(185, 28, 28, 0.08);
-      --code-bg: #2a2520;
-      --code-text: #e8e2d4;
-    }
+    --ink: #eeeee5;
+    --ink-2: #b7b8ad;
+    --ink-3: #8b8c81;
+
+    --accent: #e7b590;
+    --accent-ink: #231f19;
+    --accent-wash: rgba(231, 181, 144, 0.10);
+
+    /* meaning only */
+    --pass: #b9ce9d;
+    --fail: #f0aaa1;
+
+    --code-bg: #111210;
+    --code-ink: #d8d2c4;
+
+    --sans: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    --serif: Georgia, "Times New Roman", serif;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --scale: 1;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
+  html { color-scheme: dark; }
+  html, body { height: 100%; }
+
   body {
-    font-family: var(--font-body);
-    color: var(--text);
-    background: var(--bg);
+    font-family: var(--sans);
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--page);
     overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+  /* ---------- deck shell ---------- */
 
   .deck {
     height: 100dvh;
@@ -76,341 +75,807 @@
     scroll-snap-align: start;
     overflow: hidden;
     position: relative;
+  }
+
+  /* the fixed stage: 1600x900, placed and scaled to the viewport by --x/--y/--scale */
+  .stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1600px;
+    height: 900px;
+    padding: 56px 88px;
+    display: flex;
+    flex-direction: column;
+    background: var(--stage);
+    transform-origin: 0 0;
+    transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--scale));
+  }
+
+  .rail {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 44px;
+    flex: none;
+  }
+
+  .sbody {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: clamp(40px, 6vh, 80px) clamp(40px, 8vw, 120px);
-    isolation: isolate;
-    opacity: 0;
-    transform: translateY(40px) scale(0.98);
-    transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .slide.visible { opacity: 1; transform: none; }
+  /* ---------- type ---------- */
 
-  .slide .reveal {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  .display {
+    font-size: 92px;
+    line-height: 1.02;
+    letter-spacing: -2.6px;
+    font-weight: 500;
   }
-  .slide.visible .reveal { opacity: 1; transform: none; }
-  .slide.visible .reveal:nth-child(1) { transition-delay: 0.1s; }
-  .slide.visible .reveal:nth-child(2) { transition-delay: 0.2s; }
-  .slide.visible .reveal:nth-child(3) { transition-delay: 0.3s; }
-  .slide.visible .reveal:nth-child(4) { transition-delay: 0.4s; }
-  .slide.visible .reveal:nth-child(5) { transition-delay: 0.5s; }
-  .slide.visible .reveal:nth-child(6) { transition-delay: 0.6s; }
-  .slide.visible .reveal:nth-child(7) { transition-delay: 0.7s; }
-  .slide.visible .reveal:nth-child(8) { transition-delay: 0.8s; }
+
+  .h2 {
+    font-size: 58px;
+    line-height: 1.08;
+    letter-spacing: -1.5px;
+    font-weight: 500;
+    max-width: 32ch;
+    text-wrap: balance;
+  }
+
+  .h3 {
+    font-size: 30px;
+    line-height: 1.28;
+    letter-spacing: -0.2px;
+    font-weight: 500;
+  }
+
+  .h4 {
+    font-size: 22px;
+    line-height: 1.35;
+    font-weight: 500;
+  }
+
+  .lead {
+    font-size: 23px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    max-width: 52ch;
+    text-wrap: pretty;
+  }
+
+  .body {
+    font-size: 18.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  .small {
+    font-size: 16px;
+    line-height: 1.52;
+    color: var(--ink-3);
+  }
+
+  .mono {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stack > * + * { margin-top: 16px; }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+  }
+
+  .hl {
+    font-family: var(--serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--accent);
+  }
+
+
+  /* ---------- grid ---------- */
+
+  .grid { display: grid; gap: 24px; }
+  .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+  .split--wide { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .split--narrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+  .split--foot { align-items: stretch; }
+  .split--foot > * { display: flex; flex-direction: column; }
+  .split--foot .code { margin-top: auto; }
+  .split--foot .body { margin-bottom: 24px; }
+  /* a split used as the slide body is still a grid: center its single row */
+  .sbody.split, .sbody.title-grid { align-content: center; }
+
+  /* ---------- surfaces ---------- */
+
+  .panel {
+    background: var(--raise);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .rule {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+
+  .kvrow {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 16px;
+    align-items: baseline;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+    font-size: 16px;
+  }
+  .kvrow:first-child { border-top: 0; padding-top: 0; }
+  .kvrow dt {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+  .kvrow dd { color: var(--ink); }
+
+  /* frame-guide corner marks: the app's marker for a framed shot */
+  .corners { position: relative; }
+  .corners::before,
+  .corners::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--accent);
+    pointer-events: none;
+  }
+  .corners::before { top: -6px; left: -6px; border-right: 0; border-bottom: 0; }
+  .corners::after { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }
+
+  /* ---------- chips ---------- */
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1;
+    color: var(--ink-2);
+    background: var(--raise);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 7px 9px;
+    white-space: nowrap;
+  }
+  .chip--quiet { background: transparent; }
+
+  /* ---------- lists ---------- */
+
+  .list { list-style: none; }
+  .list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+    font-size: 18.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .list li:first-child { border-top: 0; padding-top: 0; }
+  .list li svg { flex: none; margin-top: 3px; color: var(--accent); }
+  .list li span { min-width: 0; }
+
+  .log {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+    grid-auto-flow: column;
+    column-gap: 40px;
+  }
+  .log li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-soft);
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .log li > span:first-child { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .log li svg { flex: none; color: var(--pass); }
+  .log .state {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--pass);
+    white-space: nowrap;
+  }
+  .log .is-pending { color: var(--ink-3); }
+  .log .is-pending svg { color: var(--ink-3); }
+  .log .is-pending .state { color: var(--ink-3); }
+
+  /* ---------- code ---------- */
+
+  .code {
+    font-family: var(--mono);
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--code-ink);
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: hidden;
+  }
+  .code--flush { padding: 14px 16px; font-size: 14px; }
+  .code .kw { color: var(--accent); }
+  .code .str { color: var(--pass); }
+  .code .cmt { color: var(--ink-3); }
+  .code .fn { color: var(--ink); }
+
+  /* ---------- tables ---------- */
+
+  .table-wrap { width: 100%; }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 17px;
+    text-align: left;
+  }
+  .table th {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+    padding: 0 24px 12px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: bottom;
+  }
+  .table td {
+    padding: 11px 24px 11px 0;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--ink-2);
+    vertical-align: baseline;
+  }
+  .table tr:last-child td { border-bottom: 0; }
+  .table th:last-child, .table td:last-child { padding-right: 0; }
+  .table td:first-child { color: var(--ink); }
+  .table code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--ink);
+    background: var(--panel);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+  .table .method {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    width: 96px;
+    white-space: nowrap;
+  }
+  .table .method--danger { color: var(--fail); }
+  .table .opts { font-family: var(--mono); font-size: 13.5px; color: var(--ink-3); }
+  .table .col-cmd { width: 176px; }
+  .table .col-opts { width: 400px; }
+
+  /* ---------- figures ---------- */
+
+  .stat__n {
+    font-size: 50px;
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -1.4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat__n small { font-size: 20px; letter-spacing: 0; color: var(--ink-3); }
+  .stat__l {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    margin-top: 8px;
+  }
+  .stat__note { font-size: 16px; color: var(--ink-2); margin-top: 6px; }
+
+  /* ---------- score chart ---------- */
+
+  .bars { width: 100%; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr) 56px;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .bar-row:first-child { border-top: 0; padding-top: 0; }
+  .bar-row__label { font-size: 17px; color: var(--ink-2); }
+  .bar {
+    height: 4px;
+    background: var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    background: var(--ink-3);
+    border-radius: 4px;
+  }
+  .bar-row--lead .bar-row__label { color: var(--ink); }
+  .bar-row--lead .bar > i { background: var(--accent); }
+  .bar-row__value {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--ink-2);
+  }
+  .bar-row--lead .bar-row__value { color: var(--ink); }
+
+  /* ---------- crop diagram ---------- */
+
+  .crops {
+    position: relative;
+    width: 100%;
+    padding-top: 28px;
+  }
+  .crop-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid rgba(238, 238, 229, 0.14);
+    border-radius: 6px;
+  }
+  .crop-frame > .crop-label { position: absolute; top: -24px; left: 0; }
+  .crop {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 8px;
+  }
+  .crop--1-1 {
+    width: 56.25%;
+    border: 1px dashed rgba(139, 140, 129, 0.55);
+    border-radius: 4px;
+    color: var(--ink-3);
+  }
+  .crop--9-16 {
+    width: 31.6%;
+    background: var(--accent-wash);
+    border: 1.5px solid var(--accent);
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  .crop .mono { font-size: 12px; letter-spacing: 0.02em; }
+  .crop--9-16 .mono { position: absolute; top: 8px; left: 0; right: 0; text-align: center; }
+  .crop--1-1 .mono { position: absolute; bottom: 8px; right: 10px; }
+
+  /* ---------- title slide ---------- */
+
+  .title-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 72px;
+    align-items: center;
+  }
+  .wordmark { font-size: 96px; line-height: 1; letter-spacing: -3px; font-weight: 500; }
+  .wordmark .hl { letter-spacing: -2px; }
+
+  /* ---------- dividers ---------- */
+
+  .sbody > .divider { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 1080px; }
+  .divider .display { margin-bottom: 28px; }
+  .divider .lead { max-width: 46ch; }
+  .divider__next {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+    color: var(--ink-2);
+    max-width: 640px;
+  }
+
+  /* ---------- nav chrome ---------- */
+
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    width: 0;
+    background: var(--accent);
+    z-index: 20;
+    transition: width 200ms linear;
+    pointer-events: none;
+  }
+
+  .dots {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+    z-index: 20;
+  }
+  .dot {
+    width: 12px;
+    height: 2px;
+    border: 0;
+    padding: 0;
+    border-radius: 1px;
+    background: var(--ink-3);
+    opacity: 0.35;
+    cursor: pointer;
+    transition: width 200ms var(--ease), opacity 200ms var(--ease), background 200ms var(--ease);
+  }
+  .dot:hover { opacity: 0.75; }
+  .dot[aria-current="true"] { width: 22px; opacity: 1; background: var(--accent); }
+
+  .hints {
+    position: fixed;
+    left: 24px;
+    bottom: 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    z-index: 20;
+    transition: opacity 400ms var(--ease);
+    pointer-events: none;
+  }
+  .hints.is-faded { opacity: 0; }
+
+  /* ---------- motion ---------- */
+
+  .js .rise {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 240ms var(--ease), transform 240ms var(--ease);
+  }
+  .js .slide.is-active .rise { opacity: 1; transform: none; }
+  .js .slide.is-active .rise:nth-child(2) { transition-delay: 40ms; }
+  .js .slide.is-active .rise:nth-child(3) { transition-delay: 80ms; }
 
   @media (prefers-reduced-motion: reduce) {
-    .slide, .slide .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .js .rise { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .deck { scroll-behavior: auto; }
+    .progress, .dot { transition: none; }
   }
 
-  /* NAV */
-  .deck-progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); z-index: 100; transition: width 0.3s ease; pointer-events: none; }
-  .deck-dots { position: fixed; right: clamp(12px, 2vw, 24px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 100; padding: 8px; background: color-mix(in srgb, var(--bg) 60%, transparent 40%); border-radius: 20px; backdrop-filter: blur(4px); }
-  .deck-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); opacity: 0.3; border: none; padding: 0; cursor: pointer; transition: opacity 0.2s, transform 0.2s; }
-  .deck-dot:hover { opacity: 0.6; }
-  .deck-dot.active { opacity: 1; transform: scale(1.5); background: var(--accent); }
-  .deck-counter { position: fixed; bottom: clamp(12px, 2vh, 24px); right: clamp(12px, 2vw, 24px); font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); z-index: 100; font-variant-numeric: tabular-nums; }
-  .deck-hints { position: fixed; bottom: clamp(12px, 2vh, 24px); left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); opacity: 0.6; z-index: 100; transition: opacity 0.5s; white-space: nowrap; }
-  .deck-hints.faded { opacity: 0; pointer-events: none; }
+  /* ---------- narrow screens: reflow instead of shrinking ---------- */
 
-  /* TYPOGRAPHY */
-  .slide__display { font-size: clamp(48px, 10vw, 120px); font-weight: 800; letter-spacing: -3px; line-height: 0.95; text-wrap: balance; }
-  .slide__heading { font-size: clamp(28px, 5vw, 48px); font-weight: 700; letter-spacing: -1px; line-height: 1.15; text-wrap: balance; }
-  .slide__subheading { font-size: clamp(22px, 3.5vw, 36px); font-weight: 600; letter-spacing: -0.5px; line-height: 1.2; }
-  .slide__body { font-size: clamp(16px, 2.2vw, 22px); line-height: 1.6; text-wrap: pretty; color: var(--text-dim); }
-  .slide__label { font-family: var(--font-mono); font-size: clamp(10px, 1.2vw, 14px); font-weight: 600; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); }
-  .slide__subtitle { font-family: var(--font-mono); font-size: clamp(14px, 1.8vw, 20px); color: var(--text-dim); letter-spacing: 0.5px; }
+  @media (max-width: 900px) {
+    body { overflow: visible; }
+    .deck { height: auto; overflow: visible; scroll-snap-type: none; }
+    .slide { height: auto; min-height: 100dvh; display: block; overflow: visible; }
+    .stage {
+      position: static;
+      width: 100%;
+      height: auto;
+      min-height: 100dvh;
+      transform: none;
+      padding: 28px 20px 56px;
+    }
+    .rail { margin-bottom: 28px; }
+    .sbody { display: block; }
 
-  /* DIVIDER */
-  .slide--divider { align-items: flex-start; }
-  .divider__num { font-size: clamp(100px, 20vw, 240px); font-weight: 200; color: var(--accent); opacity: 0.15; line-height: 0.85; position: absolute; right: 8vw; top: 50%; transform: translateY(-50%); font-variant-numeric: tabular-nums; }
+    .display { font-size: 44px; letter-spacing: -1.4px; }
+    .wordmark { font-size: 44px; letter-spacing: -1.6px; }
+    .wordmark .hl { letter-spacing: -1px; }
+    .h2 { font-size: 30px; letter-spacing: -0.5px; max-width: none; }
+    .h3 { font-size: 21px; }
+    .h4 { font-size: 18px; }
+    .lead { font-size: 17px; line-height: 1.6; max-width: none; }
+    .body { font-size: 15.5px; }
+    .divider__next { margin-top: 32px; }
 
-  /* SPLIT */
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 80px); align-items: center; width: 100%; }
-  .split--60-40 { grid-template-columns: 3fr 2fr; }
-  .split--40-60 { grid-template-columns: 2fr 3fr; }
+    .grid, .split, .cols-2, .cols-3, .cols-4, .cols-5 { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .title-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .log { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
 
-  /* CARDS */
-  .ve-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; position: relative; }
-  .ve-card--elevated { background: var(--surface-elevated); box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
-  .ve-card--accent { border-left: 3px solid var(--accent); }
-  .ve-card--green { border-left: 3px solid var(--green); }
-  .ve-card--blue { border-left: 3px solid var(--blue); }
-  .ve-card__label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-  .ve-card__label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .ve-card__title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
-  .ve-card__body { font-size: 15px; line-height: 1.5; color: var(--text-dim); }
+    .bar-row { grid-template-columns: 1fr 44px; gap: 12px 12px; }
+    .bar-row__label { grid-column: 1 / -1; }
+    .bar-row .bar { grid-column: 1; }
+    .bar-row__value { grid-column: 2; }
 
-  /* GRID */
-  .card-grid { display: grid; gap: 16px; width: 100%; }
-  .card-grid--2 { grid-template-columns: 1fr 1fr; }
-  .card-grid--3 { grid-template-columns: 1fr 1fr 1fr; }
-  .card-grid--4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    .table-wrap { overflow-x: auto; }
+    .table { font-size: 14px; }
+    .table .col-cmd, .table .col-opts, .table .method { width: auto; white-space: nowrap; }
+    .table th, .table td { padding-right: 10px; }
+    .table code { font-size: 12px; padding: 2px 4px; }
+    .corners::before { top: 0; left: 0; }
+    .corners::after { right: 0; bottom: 0; }
+    .code { font-size: 12.5px; padding: 14px; }
 
-  /* TABLE */
-  .slide-table { width: 100%; border-collapse: collapse; font-size: clamp(13px, 1.5vw, 16px); }
-  .slide-table th { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); text-align: left; padding: 10px 16px; border-bottom: 2px solid var(--border-bright); font-weight: 600; }
-  .slide-table td { padding: 10px 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  .slide-table tr:hover td { background: var(--accent-dim); }
-  .slide-table code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surface2); padding: 2px 6px; border-radius: 4px; }
-
-  /* CODE */
-  .code-block { font-family: var(--font-mono); font-size: clamp(13px, 1.5vw, 16px); line-height: 1.6; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; white-space: pre-wrap; word-break: break-word; overflow-x: auto; color: var(--code-text); }
-  .code-block .kw { color: var(--accent); }
-  .code-block .str { color: var(--green); }
-  .code-block .cmt { color: var(--text-dim); font-style: italic; }
-  .code-block .fn { color: #0891b2; }
-
-  /* KPI */
-  .kpi { text-align: center; }
-  .kpi__value { font-size: clamp(36px, 6vw, 72px); font-weight: 800; letter-spacing: -2px; line-height: 1; }
-  .kpi__label { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-dim); margin-top: 8px; }
-
-  /* BADGE */
-  .badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; padding: 4px 12px; border-radius: 20px; font-weight: 600; }
-  .badge--amber { background: var(--accent-dim); color: var(--accent); }
-  .badge--green { background: var(--green-dim); color: var(--green); }
-  .badge--blue { background: var(--blue-dim); color: var(--blue); }
-  .badge--red { background: var(--red-dim); color: var(--red); }
-
-  /* LIST */
-  .feature-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
-  .feature-list li { font-size: clamp(16px, 2vw, 20px); padding-left: 28px; position: relative; line-height: 1.5; }
-  .feature-list li::before { content: ''; position: absolute; left: 0; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); opacity: 0.6; }
-
-  /* WEIGHT BARS */
-  .weight-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  .weight-bar__label { font-family: var(--font-mono); font-size: 13px; width: 160px; color: var(--text-dim); }
-  .weight-bar__track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
-  .weight-bar__fill { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(0.16, 1, 0.3, 1); }
-  .weight-bar__value { font-family: var(--font-mono); font-size: 14px; font-weight: 700; width: 50px; text-align: right; }
-
-  /* FLOW */
-  .flow-step { display: flex; align-items: center; gap: 16px; }
-  .flow-step__num { font-family: var(--font-mono); font-size: 14px; font-weight: 700; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .flow-step__arrow { color: var(--text-dim); font-size: 20px; margin: 0 auto; opacity: 0.4; }
-
-  /* PER-SLIDE BG VARIETY */
-  .slide--glow-tl::before { content: ''; position: absolute; top: -20%; left: -10%; width: 50%; height: 60%; background: radial-gradient(ellipse, var(--accent-dim) 0%, transparent 70%); z-index: -1; pointer-events: none; }
-  .slide--glow-br::before { content: ''; position: absolute; bottom: -20%; right: -10%; width: 50%; height: 60%; background: radial-gradient(ellipse, var(--green-dim) 0%, transparent 70%); z-index: -1; pointer-events: none; }
-  .slide--glow-center::before { content: ''; position: absolute; top: 50%; left: 50%; width: 60%; height: 60%; transform: translate(-50%, -50%); background: radial-gradient(ellipse, var(--accent-dim) 0%, transparent 70%); z-index: -1; pointer-events: none; }
-  .slide--grid-bg::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle, var(--border) 1px, transparent 1px); background-size: 32px 32px; z-index: -1; pointer-events: none; opacity: 0.5; }
-
-  /* MERMAID */
-  .mermaid-wrap { display: flex; justify-content: center; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; overflow: hidden; min-height: 250px; }
-
-  /* SVG ACCENTS */
-  .corner-mark { position: absolute; width: 40px; height: 40px; opacity: 0.15; }
-  .corner-mark--tl { top: 24px; left: 24px; }
-  .corner-mark--br { bottom: 24px; right: 24px; transform: rotate(180deg); }
+    .crops { padding-top: 24px; }
+    .crop .mono { font-size: 10px; }
+    .dots { display: none; }
+    .hints { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <div class="deck" id="deck">
 
-  <!-- ========== 1. TITLE ========== -->
-  <section class="slide slide--glow-center" style="align-items: center; text-align: center;">
-    <svg class="corner-mark corner-mark--tl" viewBox="0 0 40 40"><path d="M0 40V0h40" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-    <svg class="corner-mark corner-mark--br" viewBox="0 0 40 40"><path d="M0 40V0h40" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-    <span class="slide__label reveal" style="margin-bottom: 24px;">Open Source Video Intelligence</span>
-    <h1 class="slide__display reveal" style="margin-bottom: 20px;">gemma-clipper</h1>
-    <p class="slide__subtitle reveal" style="max-width: 600px;">Turn any video into its best clips.<br>Gemma 4 multimodal. No API keys. 100% local.</p>
-    <div class="reveal" style="display: flex; gap: 12px; margin-top: 32px;">
-      <span class="badge badge--amber">Python</span>
-      <span class="badge badge--green">Gemma 4</span>
-      <span class="badge badge--blue">vLLM</span>
-    </div>
-  </section>
-
-  <!-- ========== 2. THE PROBLEM ========== -->
-  <section class="slide slide--glow-tl">
-    <span class="slide__label reveal">The Problem</span>
-    <h2 class="slide__heading reveal" style="margin: 16px 0 24px;">Video clipping tools are stuck behind API paywalls</h2>
-    <div class="card-grid card-grid--3 reveal">
-      <div class="ve-card" style="border-top: 3px solid var(--red);">
-        <div class="ve-card__label" style="color: var(--red);">Cloud Lock-in</div>
-        <div class="ve-card__body">Every smart editing tool ships your video to OpenAI, Anthropic, or Google. Your content leaves your machine.</div>
-      </div>
-      <div class="ve-card" style="border-top: 3px solid var(--red);">
-        <div class="ve-card__label" style="color: var(--red);">Cost Per Clip</div>
-        <div class="ve-card__body">API calls for video analysis add up fast. A 10-minute video can cost $2-5 per run. That's unsustainable for regular creators.</div>
-      </div>
-      <div class="ve-card" style="border-top: 3px solid var(--red);">
-        <div class="ve-card__label" style="color: var(--red);">Privacy</div>
-        <div class="ve-card__body">Unreleased content, sensitive footage, client work. Sending it to third-party APIs isn't always an option.</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 3. THE SOLUTION ========== -->
-  <section class="slide slide--glow-br">
-    <div class="split">
-      <div>
-        <span class="slide__label reveal">The Solution</span>
-        <h2 class="slide__heading reveal" style="margin: 16px 0 20px;">Your GPU does the thinking</h2>
-        <p class="slide__body reveal" style="margin-bottom: 24px;">gemma-clipper runs Gemma 4 (4B multimodal) locally via vLLM. It watches your video, scores every scene for engagement, and exports the best clips automatically.</p>
-        <ul class="feature-list reveal">
-          <li>Feed it an MP4 or YouTube URL</li>
-          <li>AI ranks scenes by engagement potential</li>
-          <li>Export clips in any format, any aspect ratio</li>
-          <li>Auto-captions via Whisper</li>
-          <li>Everything stays on your hardware</li>
-        </ul>
-      </div>
-      <div class="reveal">
-        <div class="ve-card ve-card--elevated" style="text-align: center; padding: 40px;">
-          <div style="font-size: 64px; margin-bottom: 16px;">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-              <rect x="4" y="12" width="56" height="40" rx="4" stroke="currentColor" stroke-width="2"/>
-              <polygon points="26,24 26,40 42,32" fill="var(--accent)"/>
-              <path d="M8 56h48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
+  <!-- 1 · title -->
+  <section class="slide" data-label="Title">
+    <div class="stage">
+      <div class="rail"><span>gemma-clipper</span><span>01 / 25</span></div>
+      <div class="sbody title-grid">
+        <div>
+          <p class="kicker rise">Local video studio</p>
+          <h1 class="wordmark rise" style="margin-top: 20px;">gemma-<span class="hl">clipper</span></h1>
+          <p class="lead rise" style="margin-top: 24px; max-width: 46ch;">Turn any video into its best clips. Gemma 4 multimodal, no API keys, 100% local.</p>
+          <div class="chips" style="margin-top: 32px;">
+            <span class="chip">Python</span>
+            <span class="chip">Gemma 4</span>
+            <span class="chip">vLLM</span>
           </div>
-          <div style="font-size: 14px; color: var(--accent); font-family: var(--font-mono); margin-bottom: 8px;">ZERO API KEYS REQUIRED</div>
-          <div style="font-size: 15px; color: var(--text-dim);">Gemma 4 E4B-it runs on a single A10 GPU (24GB) or any card with 6GB+ VRAM</div>
+        </div>
+        <aside class="panel corners">
+          <p class="kicker">What runs</p>
+          <dl style="margin-top: 12px;">
+            <div class="kvrow"><dt>Model</dt><dd>Gemma 4 E4B-it</dd></div>
+            <div class="kvrow"><dt>Engine</dt><dd>vLLM, OpenAI-compatible</dd></div>
+            <div class="kvrow"><dt>GPU</dt><dd>One A10, 24 GB</dd></div>
+            <div class="kvrow"><dt>Cloud</dt><dd>None</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · problem -->
+  <section class="slide" data-label="The problem">
+    <div class="stage">
+      <div class="rail"><span>The problem</span><span>02 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2 rise">Video clipping tools are stuck behind API paywalls</h2>
+        <div class="grid cols-3" style="margin-top: 48px;">
+          <div class="rule">
+            <h3 class="h4">Cloud lock-in</h3>
+            <p class="body" style="margin-top: 12px;">Every smart editing tool ships your video to OpenAI, Anthropic or Google. Your content leaves your machine.</p>
+          </div>
+          <div class="rule">
+            <h3 class="h4">Cost per clip</h3>
+            <p class="body" style="margin-top: 12px;">API calls for video analysis add up fast. A 10-minute video can cost <span class="hl" style="font-size: 23px;">$2–5</span> per run, which is not sustainable for regular creators.</p>
+          </div>
+          <div class="rule">
+            <h3 class="h4">Privacy</h3>
+            <p class="body" style="margin-top: 12px;">Unreleased content, sensitive footage, client work. Sending it to a third-party API is not always an option.</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ========== 4. HOW IT WORKS (OVERVIEW) ========== -->
-  <section class="slide slide--grid-bg" style="align-items: center; text-align: center;">
-    <span class="slide__label reveal">Pipeline</span>
-    <h2 class="slide__heading reveal" style="margin: 16px 0 40px;">5 steps from raw video to polished clips</h2>
-    <div style="display: flex; gap: 24px; align-items: center; justify-content: center; flex-wrap: wrap;" class="reveal">
-      <div class="ve-card ve-card--elevated" style="width: 160px; text-align: center; padding: 20px;">
-        <div class="flow-step__num" style="background: var(--accent-dim); color: var(--accent); margin: 0 auto 12px;">1</div>
-        <div class="ve-card__title" style="font-size: 15px;">Ingest</div>
-        <div class="ve-card__body" style="font-size: 13px;">MP4 or YouTube URL via yt-dlp</div>
-      </div>
-      <span class="flow-step__arrow">&#8594;</span>
-      <div class="ve-card ve-card--elevated" style="width: 160px; text-align: center; padding: 20px;">
-        <div class="flow-step__num" style="background: var(--green-dim); color: var(--green); margin: 0 auto 12px;">2</div>
-        <div class="ve-card__title" style="font-size: 15px;">Detect</div>
-        <div class="ve-card__body" style="font-size: 13px;">Scenes + silence via ffmpeg filters</div>
-      </div>
-      <span class="flow-step__arrow">&#8594;</span>
-      <div class="ve-card ve-card--elevated" style="width: 160px; text-align: center; padding: 20px;">
-        <div class="flow-step__num" style="background: var(--accent-dim); color: var(--accent); margin: 0 auto 12px;">3</div>
-        <div class="ve-card__title" style="font-size: 15px;">Analyze</div>
-        <div class="ve-card__body" style="font-size: 13px;">Gemma 4 scores each segment</div>
-      </div>
-      <span class="flow-step__arrow">&#8594;</span>
-      <div class="ve-card ve-card--elevated" style="width: 160px; text-align: center; padding: 20px;">
-        <div class="flow-step__num" style="background: var(--green-dim); color: var(--green); margin: 0 auto 12px;">4</div>
-        <div class="ve-card__title" style="font-size: 15px;">Rank</div>
-        <div class="ve-card__body" style="font-size: 13px;">4-signal weighted scoring algorithm</div>
-      </div>
-      <span class="flow-step__arrow">&#8594;</span>
-      <div class="ve-card ve-card--elevated" style="width: 160px; text-align: center; padding: 20px;">
-        <div class="flow-step__num" style="background: var(--accent-dim); color: var(--accent); margin: 0 auto 12px;">5</div>
-        <div class="ve-card__title" style="font-size: 15px;">Export</div>
-        <div class="ve-card__body" style="font-size: 13px;">MP4, WebM, or GIF with options</div>
+  <!-- 3 · solution -->
+  <section class="slide" data-label="The solution">
+    <div class="stage">
+      <div class="rail"><span>The solution</span><span>03 / 25</span></div>
+      <div class="sbody split split--wide">
+        <div>
+          <h2 class="h2">Your GPU does the <span class="hl">thinking</span></h2>
+          <p class="lead" style="margin-top: 24px;">gemma-clipper runs Gemma 4, a 4B multimodal model, locally through vLLM. It watches your video, scores every scene for engagement and exports the best clips.</p>
+          <ul class="list" style="margin-top: 28px;">
+            <li><span>Feed it an MP4 or a YouTube URL</span></li>
+            <li><span>Scenes ranked by engagement potential</span></li>
+            <li><span>Export in any format, any aspect ratio</span></li>
+            <li><span>Auto-captions through Whisper</span></li>
+            <li><span>Footage stays on your hardware</span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <p class="kicker">Engine</p>
+          <div class="stat__n" style="margin-top: 16px;">Gemma 4 <small>E4B-it</small></div>
+          <p class="body" style="margin-top: 16px;">Runs on a single A10, 24 GB, or any card with 6 GB+ of VRAM.</p>
+          <div class="chips" style="margin-top: 24px;">
+            <span class="chip">No API keys</span>
+            <span class="chip">vLLM</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ========== 5. DIVIDER: INPUT ========== -->
-  <section class="slide slide--divider">
-    <div class="divider__num">01</div>
-    <span class="slide__label reveal">Section One</span>
-    <h2 class="slide__display reveal" style="margin-top: 16px; font-size: clamp(40px, 8vw, 96px);">Video<br>Input</h2>
-    <p class="slide__body reveal" style="max-width: 500px; margin-top: 20px;">Two ways in: drop a file or paste a URL. The pipeline handles both identically after download.</p>
+  <!-- 4 · pipeline overview -->
+  <section class="slide" data-label="Pipeline">
+    <div class="stage">
+      <div class="rail"><span>Pipeline</span><span>04 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2 rise">Five steps from raw video to polished clips</h2>
+        <div class="grid cols-5" style="margin-top: 56px;">
+          <div class="rule">
+            <p class="kicker">01</p>
+            <h3 class="h4" style="margin-top: 12px;">Ingest</h3>
+            <p class="small" style="margin-top: 8px;">MP4 or YouTube URL, via yt-dlp</p>
+          </div>
+          <div class="rule">
+            <p class="kicker">02</p>
+            <h3 class="h4" style="margin-top: 12px;">Detect</h3>
+            <p class="small" style="margin-top: 8px;">Scenes and silence, via ffmpeg filters</p>
+          </div>
+          <div class="rule">
+            <p class="kicker">03</p>
+            <h3 class="h4" style="margin-top: 12px;">Analyze</h3>
+            <p class="small" style="margin-top: 8px;">Gemma 4 scores each segment</p>
+          </div>
+          <div class="rule">
+            <p class="kicker">04</p>
+            <h3 class="h4" style="margin-top: 12px;">Rank</h3>
+            <p class="small" style="margin-top: 8px;">Four-signal weighted scoring</p>
+          </div>
+          <div class="rule">
+            <p class="kicker">05</p>
+            <h3 class="h4" style="margin-top: 12px;">Export</h3>
+            <p class="small" style="margin-top: 8px;">MP4, WebM or GIF, with options</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- ========== 6. VIDEO SOURCES ========== -->
-  <section class="slide slide--glow-tl">
-    <div class="split">
-      <div>
-        <span class="slide__label reveal">Local Files</span>
-        <h2 class="slide__subheading reveal" style="margin: 12px 0 16px;">Any MP4, WebM, MKV, AVI, or MOV</h2>
-        <p class="slide__body reveal" style="margin-bottom: 20px;">Upload via the web UI (drag-and-drop) or point the CLI at a local path. ffprobe extracts metadata: duration, resolution, fps, codec, audio tracks.</p>
-        <div class="code-block reveal" style="font-size: 14px;">
-<span class="fn">gemma-clipper</span> analyze my_video.mp4 \
+  <!-- 5 · divider: input -->
+  <section class="slide" data-label="Section 01 · Video input">
+    <div class="stage">
+      <div class="rail"><span>Section 01</span><span>05 / 25</span></div>
+      <div class="sbody">
+        <div class="divider">
+          <p class="kicker rise">Video input</p>
+          <h2 class="display rise">Two ways in</h2>
+          <p class="lead rise">Drop a file or paste a URL. The pipeline handles both identically after download.</p>
+          <div class="divider__next">
+            <span class="kicker">Next</span><span>Local files, YouTube</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · video sources -->
+  <section class="slide" data-label="Sources">
+    <div class="stage">
+      <div class="rail"><span>Sources</span><span>06 / 25</span></div>
+      <div class="sbody split split--foot" style="gap: 64px;">
+        <div>
+          <p class="kicker">Local files</p>
+          <h3 class="h3" style="margin-top: 16px;">Any MP4, WebM, MKV, AVI or MOV</h3>
+          <p class="body" style="margin-top: 16px;">Upload through the web UI by drag and drop, or point the CLI at a local path. ffprobe extracts the metadata: duration, resolution, fps, codec, audio tracks.</p>
+          <div class="code code--foot"><span class="fn">gemma-clipper</span> analyze my_video.mp4 \
   --max-clips <span class="str">5</span> \
   --max-duration <span class="str">60</span></div>
-      </div>
-      <div>
-        <span class="slide__label reveal" style="color: var(--green);">YouTube</span>
-        <h2 class="slide__subheading reveal" style="margin: 12px 0 16px;">Paste a URL, yt-dlp handles the rest</h2>
-        <p class="slide__body reveal" style="margin-bottom: 20px;">Automatic download with resolution capping. Extracts chapter metadata when available for chapter-aware scene boundaries. Cookie support for authenticated downloads.</p>
-        <div class="code-block reveal" style="font-size: 14px;">
-<span class="fn">gemma-clipper</span> analyze \
+        </div>
+        <div>
+          <p class="kicker">YouTube</p>
+          <h3 class="h3" style="margin-top: 16px;">Paste a URL, yt-dlp does the rest</h3>
+          <p class="body" style="margin-top: 16px;">Automatic download with resolution capping. Chapter metadata is read when it exists and turns into chapter-aware scene boundaries. Cookies cover authenticated downloads.</p>
+          <div class="code code--foot"><span class="fn">gemma-clipper</span> analyze \
   <span class="str">"https://youtube.com/watch?v=..."</span> \
   --max-clips <span class="str">10</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 7. DIVIDER: DETECTION ========== -->
-  <section class="slide slide--divider slide--glow-br">
-    <div class="divider__num">02</div>
-    <span class="slide__label reveal">Section Two</span>
-    <h2 class="slide__display reveal" style="margin-top: 16px; font-size: clamp(40px, 8vw, 96px);">Scene<br>Detection</h2>
-    <p class="slide__body reveal" style="max-width: 500px; margin-top: 20px;">ffmpeg does the heavy lifting. No GPU needed for this stage. Fast enough to process a 10-minute video in seconds.</p>
-  </section>
-
-  <!-- ========== 8. SCENE DETECTION DETAIL ========== -->
-  <section class="slide slide--glow-tl">
-    <span class="slide__label reveal">How It Works</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 24px;">Two detection modes, combinable</h2>
-    <div class="split--60-40 split reveal">
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div class="ve-card ve-card--accent">
-          <div class="ve-card__label" style="color: var(--accent);">Scene Filter</div>
-          <div class="ve-card__title">gt(scene, threshold)</div>
-          <div class="ve-card__body">ffmpeg's built-in scene change detector. Compares consecutive frames, fires when the difference exceeds a configurable threshold (default 0.3). Returns timestamps + magnitude scores.</div>
-        </div>
-        <div class="ve-card ve-card--green">
-          <div class="ve-card__label" style="color: var(--green);">Keyframe Snapping</div>
-          <div class="ve-card__title">detect_scenes_with_keyframes()</div>
-          <div class="ve-card__body">Merges scene boundaries with codec keyframe positions. Snaps each boundary to the nearest I-frame for clean cuts without re-encoding artifacts.</div>
-        </div>
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div class="ve-card ve-card--elevated" style="text-align: center; padding: 32px;">
-          <div class="kpi__value" style="color: var(--accent);">124</div>
-          <div class="kpi__label">scenes detected</div>
-          <div style="font-size: 13px; color: var(--text-dim); margin-top: 8px;">in a 596s test video</div>
-        </div>
-        <div class="ve-card ve-card--elevated" style="text-align: center; padding: 32px;">
-          <div class="kpi__value" style="color: var(--green);">0.3s</div>
-          <div class="kpi__label">detection time</div>
-          <div style="font-size: 13px; color: var(--text-dim); margin-top: 8px;">no GPU, just ffmpeg</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ========== 9. SILENCE + AUDIO ========== -->
-  <section class="slide slide--glow-br">
-    <div class="split--60-40 split">
-      <div>
-        <span class="slide__label reveal">Audio Analysis</span>
-        <h2 class="slide__heading reveal" style="margin: 12px 0 20px;">Silence detection and speech mapping</h2>
-        <p class="slide__body reveal" style="margin-bottom: 24px;">The silence detector uses ffmpeg's silencedetect filter. Speech regions are the inverse: everywhere that isn't silent. Both feed into the ranking algorithm as signals.</p>
-        <div class="card-grid card-grid--2 reveal">
-          <div class="ve-card" style="text-align: center; padding: 24px;">
-            <div class="kpi__value" style="font-size: 36px; color: var(--accent);">80</div>
-            <div class="kpi__label">silent regions</div>
-          </div>
-          <div class="ve-card" style="text-align: center; padding: 24px;">
-            <div class="kpi__value" style="font-size: 36px; color: var(--green);">77</div>
-            <div class="kpi__label">speech regions</div>
+  <!-- 7 · divider: detection -->
+  <section class="slide" data-label="Section 02 · Scene detection">
+    <div class="stage">
+      <div class="rail"><span>Section 02</span><span>07 / 25</span></div>
+      <div class="sbody">
+        <div class="divider">
+          <p class="kicker rise">Scene detection</p>
+          <h2 class="display rise">ffmpeg does<br>the cutting</h2>
+          <p class="lead rise">No GPU needed for this stage, and fast enough to walk a 10-minute video in seconds.</p>
+          <div class="divider__next">
+            <span class="kicker">Next</span><span>Scene filter, keyframe snapping, silence</span>
           </div>
         </div>
       </div>
-      <div class="reveal">
-        <div class="ve-card ve-card--elevated">
-          <div class="ve-card__label" style="color: var(--blue);">Silence Removal</div>
-          <div class="ve-card__title">Jump cut automation</div>
-          <div class="ve-card__body" style="margin-bottom: 12px;">Builds a complex concat filtergraph that splices out silent segments with configurable padding. One command strips all dead air from a video.</div>
-          <div class="code-block" style="font-size: 13px; padding: 12px;">remove_silence(
+    </div>
+  </section>
+
+  <!-- 8 · detection detail -->
+  <section class="slide" data-label="Detection">
+    <div class="stage">
+      <div class="rail"><span>Detection</span><span>08 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">Two detection modes, combinable</h2>
+        <div class="split split--wide" style="margin-top: 32px;">
+          <div class="stack">
+            <div class="panel">
+              <p class="kicker">Scene filter</p>
+              <h3 class="h4 mono" style="margin-top: 10px;">gt(scene, threshold)</h3>
+              <p class="body" style="margin-top: 10px; font-size: 17.5px;">ffmpeg's built-in scene change detector. Compares consecutive frames and fires when the difference passes a configurable threshold, 0.3 by default. Returns timestamps and magnitude scores.</p>
+            </div>
+            <div class="panel">
+              <p class="kicker">Keyframe snapping</p>
+              <h3 class="h4 mono" style="margin-top: 10px;">detect_scenes_with_keyframes()</h3>
+              <p class="body" style="margin-top: 10px; font-size: 17.5px;">Merges scene boundaries with codec keyframe positions and snaps each one to the nearest I-frame, so cuts stay clean without re-encoding artifacts.</p>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="rule">
+              <div class="stat__n">124</div>
+              <p class="stat__l">scenes detected</p>
+              <p class="stat__note">in a 596 s test video</p>
+            </div>
+            <div class="rule">
+              <div class="stat__n">0.3<small>s</small></div>
+              <p class="stat__l">detection time</p>
+              <p class="stat__note">no GPU, just ffmpeg</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · audio -->
+  <section class="slide" data-label="Audio">
+    <div class="stage">
+      <div class="rail"><span>Audio analysis</span><span>09 / 25</span></div>
+      <div class="sbody split split--wide">
+        <div>
+          <h2 class="h2" style="max-width: 22ch;">Silence detection and speech mapping</h2>
+          <p class="lead" style="margin-top: 20px; font-size: 21px;">The silence detector uses ffmpeg's silencedetect filter. Speech regions are the inverse, everywhere that is not silent. Both feed the ranking as signals.</p>
+          <div class="grid cols-2" style="margin-top: 32px; gap: 32px;">
+            <div class="rule">
+              <div class="stat__n">80</div>
+              <p class="stat__l">silent regions</p>
+            </div>
+            <div class="rule">
+              <div class="stat__n">77</div>
+              <p class="stat__l">speech regions</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <p class="kicker">Silence removal</p>
+          <h3 class="h4" style="margin-top: 10px;">Jump cut automation</h3>
+          <p class="body" style="margin-top: 10px; font-size: 17.5px;">Builds a concat filtergraph that splices out silent segments with configurable padding. One command strips all the dead air.</p>
+          <div class="code code--flush" style="margin-top: 16px;">remove_silence(
   source, output,
   threshold_db=<span class="str">-30.0</span>,
   min_duration=<span class="str">0.5</span>,
@@ -421,162 +886,180 @@
     </div>
   </section>
 
-  <!-- ========== 10. DIVIDER: AI ========== -->
-  <section class="slide slide--divider slide--grid-bg">
-    <div class="divider__num">03</div>
-    <span class="slide__label reveal">Section Three</span>
-    <h2 class="slide__display reveal" style="margin-top: 16px; font-size: clamp(40px, 8vw, 96px);">Gemma 4<br>Analysis</h2>
-    <p class="slide__body reveal" style="max-width: 500px; margin-top: 20px;">The multimodal brain. Each video chunk gets sent to Gemma 4 E4B-it for structured analysis. No cloud. Just your GPU.</p>
-  </section>
-
-  <!-- ========== 11. GEMMA ARCHITECTURE ========== -->
-  <section class="slide slide--glow-center">
-    <span class="slide__label reveal">Model Pipeline</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 24px;">Chunk, encode, analyze, parse</h2>
-    <div style="display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;" class="reveal">
-      <div class="ve-card" style="flex: 1; min-width: 200px; text-align: center; border-top: 3px solid var(--accent);">
-        <div class="ve-card__label" style="color: var(--accent); justify-content: center;">Step 1</div>
-        <div class="ve-card__title">Extract Segment</div>
-        <div class="ve-card__body">ffmpeg cuts each scene at 480px, CRF 30. Keeps files under 18MB for the model context window.</div>
-      </div>
-      <div class="ve-card" style="flex: 1; min-width: 200px; text-align: center; border-top: 3px solid var(--green);">
-        <div class="ve-card__label" style="color: var(--green); justify-content: center;">Step 2</div>
-        <div class="ve-card__title">Base64 Encode</div>
-        <div class="ve-card__body">Video bytes become a data URI. Sent as a multimodal message to vLLM's OpenAI-compatible endpoint.</div>
-      </div>
-      <div class="ve-card" style="flex: 1; min-width: 200px; text-align: center; border-top: 3px solid var(--blue);">
-        <div class="ve-card__label" style="color: var(--blue); justify-content: center;">Step 3</div>
-        <div class="ve-card__title">Gemma Analyzes</div>
-        <div class="ve-card__body">Returns structured JSON: description, objects, mood, energy level, audio type, interest score, tags.</div>
-      </div>
-      <div class="ve-card" style="flex: 1; min-width: 200px; text-align: center; border-top: 3px solid var(--accent);">
-        <div class="ve-card__label" style="color: var(--accent); justify-content: center;">Step 4</div>
-        <div class="ve-card__title">Retry + Parse</div>
-        <div class="ve-card__body">Robust JSON extraction handles markdown fences, surrounding text. 2 retries on malformed output.</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 12. RANKING ALGORITHM ========== -->
-  <section class="slide slide--glow-tl">
-    <div class="split">
-      <div>
-        <span class="slide__label reveal">Scoring</span>
-        <h2 class="slide__heading reveal" style="margin: 12px 0 20px;">4-signal weighted ranking</h2>
-        <p class="slide__body reveal" style="margin-bottom: 28px;">Each scene gets a composite score from 4 independently measured signals. The weights are tuned for social media engagement.</p>
-        <div class="reveal">
-          <div class="weight-bar">
-            <div class="weight-bar__label">Interest Score</div>
-            <div class="weight-bar__track"><div class="weight-bar__fill" style="width: 80%; background: var(--accent);"></div></div>
-            <div class="weight-bar__value" style="color: var(--accent);">0.40</div>
-          </div>
-          <div class="weight-bar">
-            <div class="weight-bar__label">Energy Level</div>
-            <div class="weight-bar__track"><div class="weight-bar__fill" style="width: 60%; background: var(--green);"></div></div>
-            <div class="weight-bar__value" style="color: var(--green);">0.30</div>
-          </div>
-          <div class="weight-bar">
-            <div class="weight-bar__label">Speech Presence</div>
-            <div class="weight-bar__track"><div class="weight-bar__fill" style="width: 30%; background: var(--blue);"></div></div>
-            <div class="weight-bar__value" style="color: var(--blue);">0.15</div>
-          </div>
-          <div class="weight-bar">
-            <div class="weight-bar__label">Visual Variety</div>
-            <div class="weight-bar__track"><div class="weight-bar__fill" style="width: 30%; background: #a78bfa;"></div></div>
-            <div class="weight-bar__value" style="color: #a78bfa;">0.15</div>
-          </div>
-        </div>
-      </div>
-      <div class="reveal">
-        <div class="ve-card ve-card--elevated" style="padding: 28px;">
-          <div class="ve-card__label" style="color: var(--accent);">Clip Selection</div>
-          <div class="ve-card__title">Greedy non-overlapping</div>
-          <div class="ve-card__body" style="margin-bottom: 16px;">Sorts scenes by final score. Picks the highest, skips anything overlapping by more than 50%. Merges adjacent high-scorers. Respects min/max duration constraints.</div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <span class="badge badge--amber">configurable max clips</span>
-            <span class="badge badge--green">overlap detection</span>
-            <span class="badge badge--blue">boundary-aware</span>
+  <!-- 10 · divider: gemma -->
+  <section class="slide" data-label="Section 03 · Gemma 4 analysis">
+    <div class="stage">
+      <div class="rail"><span>Section 03</span><span>10 / 25</span></div>
+      <div class="sbody">
+        <div class="divider">
+          <p class="kicker rise">Gemma 4 analysis</p>
+          <h2 class="display rise">The model<br>watches</h2>
+          <p class="lead rise">Each video chunk goes to Gemma 4 E4B-it for structured analysis. No cloud, just your GPU.</p>
+          <div class="divider__next">
+            <span class="kicker">Next</span><span>Chunk, encode, analyze, parse</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ========== 13. DIVIDER: OUTPUT ========== -->
-  <section class="slide slide--divider">
-    <div class="divider__num">04</div>
-    <span class="slide__label reveal">Section Four</span>
-    <h2 class="slide__display reveal" style="margin-top: 16px; font-size: clamp(40px, 8vw, 96px);">Export<br>Options</h2>
-    <p class="slide__body reveal" style="max-width: 500px; margin-top: 20px;">Every clip is configurable. Format, resolution, aspect ratio, captions, quality. One pipeline, infinite output variations.</p>
-  </section>
-
-  <!-- ========== 14. EXPORT FORMATS ========== -->
-  <section class="slide slide--glow-br">
-    <span class="slide__label reveal">Formats</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 24px;">Three output formats, four aspect ratios</h2>
-    <div class="split reveal">
-      <div>
-        <div class="card-grid" style="gap: 12px;">
-          <div class="ve-card ve-card--accent" style="padding: 16px;">
-            <div class="ve-card__title">MP4 (default)</div>
-            <div class="ve-card__body">H.264 + AAC. Universal playback. Configurable CRF (0-51).</div>
+  <!-- 11 · model pipeline -->
+  <section class="slide" data-label="Model pipeline">
+    <div class="stage">
+      <div class="rail"><span>Model pipeline</span><span>11 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">Chunk, encode, analyze, parse</h2>
+        <div class="grid cols-4" style="margin-top: 48px;">
+          <div class="rule">
+            <p class="kicker">Step 1</p>
+            <h3 class="h4" style="margin-top: 12px;">Extract segment</h3>
+            <p class="small" style="margin-top: 10px;">ffmpeg cuts each scene at 480 px, CRF 30, and keeps the file under 18 MB for the context window.</p>
           </div>
-          <div class="ve-card ve-card--green" style="padding: 16px;">
-            <div class="ve-card__title">WebM</div>
-            <div class="ve-card__body">VP9 + Opus. Web-optimized. Smaller files at equivalent quality.</div>
+          <div class="rule">
+            <p class="kicker">Step 2</p>
+            <h3 class="h4" style="margin-top: 12px;">Base64 encode</h3>
+            <p class="small" style="margin-top: 10px;">Video bytes become a data URI and leave as a multimodal message to vLLM's OpenAI-compatible endpoint.</p>
           </div>
-          <div class="ve-card ve-card--blue" style="padding: 16px;">
-            <div class="ve-card__title">GIF</div>
-            <div class="ve-card__body">Two-pass palettegen for quality. Great for previews and social embeds.</div>
+          <div class="rule">
+            <p class="kicker">Step 3</p>
+            <h3 class="h4" style="margin-top: 12px;">Gemma analyzes</h3>
+            <p class="small" style="margin-top: 10px;">Returns structured JSON: description, objects, mood, energy level, audio type, interest score, tags.</p>
           </div>
-        </div>
-      </div>
-      <div>
-        <div class="card-grid card-grid--2" style="gap: 12px;">
-          <div class="ve-card ve-card--elevated" style="text-align: center; padding: 20px;">
-            <div style="font-size: 24px; font-weight: 800; margin-bottom: 4px;">16:9</div>
-            <div style="font-size: 13px; color: var(--text-dim);">Landscape</div>
+          <div class="rule">
+            <p class="kicker">Step 4</p>
+            <h3 class="h4" style="margin-top: 12px;">Retry and parse</h3>
+            <p class="small" style="margin-top: 10px;">Extraction handles markdown fences and surrounding text, with two retries on malformed output.</p>
           </div>
-          <div class="ve-card ve-card--elevated" style="text-align: center; padding: 20px;">
-            <div style="font-size: 24px; font-weight: 800; color: var(--accent); margin-bottom: 4px;">9:16</div>
-            <div style="font-size: 13px; color: var(--text-dim);">Portrait / Reels</div>
-          </div>
-          <div class="ve-card ve-card--elevated" style="text-align: center; padding: 20px;">
-            <div style="font-size: 24px; font-weight: 800; margin-bottom: 4px;">1:1</div>
-            <div style="font-size: 13px; color: var(--text-dim);">Square</div>
-          </div>
-          <div class="ve-card ve-card--elevated" style="text-align: center; padding: 20px;">
-            <div style="font-size: 24px; font-weight: 800; color: var(--green); margin-bottom: 4px;">orig</div>
-            <div style="font-size: 13px; color: var(--text-dim);">Keep source</div>
-          </div>
-        </div>
-        <div class="ve-card" style="margin-top: 12px; padding: 16px; text-align: center;">
-          <div class="ve-card__body">9:16 uses center-crop from 16:9 source. 1:1 takes a square center cut. No letterboxing.</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ========== 15. CAPTIONS ========== -->
-  <section class="slide slide--glow-tl">
-    <div class="split--40-60 split">
-      <div>
-        <span class="slide__label reveal" style="color: var(--green);">Captions</span>
-        <h2 class="slide__heading reveal" style="margin: 12px 0 20px;">Whisper-powered auto-captions</h2>
-        <p class="slide__body reveal">faster-whisper handles transcription. Output as SRT, VTT, or burned directly into the video with 3 visual styles.</p>
-        <div class="reveal" style="margin-top: 24px; display: flex; flex-direction: column; gap: 8px;">
-          <span class="badge badge--amber" style="width: fit-content;">Default: white + black outline</span>
-          <span class="badge badge--green" style="width: fit-content;">Bold: large yellow text</span>
-          <span class="badge badge--blue" style="width: fit-content;">Minimal: small gray text</span>
+  <!-- 12 · ranking -->
+  <section class="slide" data-label="Scoring">
+    <div class="stage">
+      <div class="rail"><span>Scoring</span><span>12 / 25</span></div>
+      <div class="sbody split split--wide" style="gap: 64px;">
+        <div>
+          <h2 class="h2">Four-signal weighted ranking</h2>
+          <p class="body" style="margin-top: 16px; max-width: 44ch;">Each scene gets a composite score from four independently measured signals, weighted for social media engagement.</p>
+          <div class="bars" style="margin-top: 32px;">
+            <div class="bar-row bar-row--lead">
+              <span class="bar-row__label">Interest score</span>
+              <span class="bar"><i style="width: 100%"></i></span>
+              <span class="bar-row__value">0.40</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-row__label">Energy level</span>
+              <span class="bar"><i style="width: 75%"></i></span>
+              <span class="bar-row__value">0.30</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-row__label">Speech presence</span>
+              <span class="bar"><i style="width: 37.5%"></i></span>
+              <span class="bar-row__value">0.15</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-row__label">Visual variety</span>
+              <span class="bar"><i style="width: 37.5%"></i></span>
+              <span class="bar-row__value">0.15</span>
+            </div>
+          </div>
+          <p class="small mono" style="margin-top: 16px;">weights sum to 1.00</p>
+        </div>
+        <div class="panel">
+          <p class="kicker">Clip selection</p>
+          <h3 class="h4" style="margin-top: 10px;">Greedy, non-overlapping</h3>
+          <p class="body" style="margin-top: 10px; font-size: 17.5px;">Sorts scenes by final score, takes the highest, skips anything overlapping by more than 50%, merges adjacent high scorers and respects the min and max duration.</p>
+          <div class="chips" style="margin-top: 20px;">
+            <span class="chip">Max clips, configurable</span>
+            <span class="chip">Overlap detection</span>
+            <span class="chip">Boundary-aware</span>
+          </div>
         </div>
       </div>
-      <div class="reveal">
-        <div class="code-block" style="font-size: 14px;">
-<span class="cmt"># Generate subtitles</span>
+    </div>
+  </section>
+
+  <!-- 13 · divider: output -->
+  <section class="slide" data-label="Section 04 · Export options">
+    <div class="stage">
+      <div class="rail"><span>Section 04</span><span>13 / 25</span></div>
+      <div class="sbody">
+        <div class="divider">
+          <p class="kicker rise">Export options</p>
+          <h2 class="display rise">Every clip,<br>configurable</h2>
+          <p class="lead rise">Format, resolution, aspect ratio, captions, quality. One pipeline, and the output variations fall out of it.</p>
+          <div class="divider__next">
+            <span class="kicker">Next</span><span>Formats, aspect ratios, captions</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · formats -->
+  <section class="slide" data-label="Formats">
+    <div class="stage">
+      <div class="rail"><span>Formats</span><span>14 / 25</span></div>
+      <div class="sbody split" style="gap: 72px;">
+        <div>
+          <h2 class="h2" style="max-width: 19ch;">Three formats, four aspect ratios</h2>
+          <div class="stack" style="margin-top: 32px;">
+            <div class="kvrow" style="grid-template-columns: 88px minmax(0, 1fr); padding: 14px 0;">
+              <dt>MP4</dt>
+              <dd><span style="color: var(--ink-2);">H.264 with AAC. Universal playback, CRF 0–51.</span></dd>
+            </div>
+            <div class="kvrow" style="grid-template-columns: 88px minmax(0, 1fr); padding: 14px 0;">
+              <dt>WebM</dt>
+              <dd><span style="color: var(--ink-2);">VP9 with Opus. Built for the web, smaller files at the same quality.</span></dd>
+            </div>
+            <div class="kvrow" style="grid-template-columns: 88px minmax(0, 1fr); padding: 14px 0;">
+              <dt>GIF</dt>
+              <dd><span style="color: var(--ink-2);">Two-pass palettegen for quality. Good for previews and social embeds.</span></dd>
+            </div>
+          </div>
+          <p class="small mono" style="margin-top: 24px;">16:9 landscape · 9:16 reels · 1:1 square · original</p>
+        </div>
+        <div>
+          <div class="crops">
+            <div class="crop-frame">
+              <span class="crop-label kicker">16:9 source</span>
+              <div class="crop crop--1-1"><span class="mono">1:1</span></div>
+              <div class="crop crop--9-16"><span class="mono">9:16</span></div>
+            </div>
+          </div>
+          <p class="small" style="margin-top: 24px;">9:16 takes a center crop from the 16:9 source, 1:1 a square center cut. No letterboxing.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · captions -->
+  <section class="slide" data-label="Captions">
+    <div class="stage">
+      <div class="rail"><span>Captions</span><span>15 / 25</span></div>
+      <div class="sbody split split--narrow" style="gap: 64px; align-items: center;">
+        <div>
+          <h2 class="h2" style="max-width: 16ch;">Whisper auto-captions</h2>
+          <p class="body" style="margin-top: 16px;">faster-whisper handles the transcription. Output as SRT or VTT, or burn it into the video in one of three styles.</p>
+          <div class="stack" style="margin-top: 28px;">
+            <div class="kvrow" style="grid-template-columns: 96px minmax(0, 1fr);">
+              <dt>Default</dt><dd style="font-size: 16.5px; color: var(--ink-2);">white text, black outline</dd>
+            </div>
+            <div class="kvrow" style="grid-template-columns: 96px minmax(0, 1fr);">
+              <dt>Bold</dt><dd style="font-size: 16.5px; color: var(--ink-2);">large yellow text</dd>
+            </div>
+            <div class="kvrow" style="grid-template-columns: 96px minmax(0, 1fr);">
+              <dt>Minimal</dt><dd style="font-size: 16.5px; color: var(--ink-2);">small grey text</dd>
+            </div>
+          </div>
+        </div>
+        <div class="code"><span class="cmt"># Generate subtitles</span>
 <span class="fn">gemma-clipper</span> captions video.mp4 \
   --model <span class="str">base</span> --format <span class="str">srt</span>
 
-<span class="cmt"># Burn captions into video</span>
+<span class="cmt"># Burn captions into the video</span>
 <span class="fn">gemma-clipper</span> captions video.mp4 \
   --burn --style <span class="str">bold</span>
 
@@ -588,280 +1071,391 @@
     </div>
   </section>
 
-  <!-- ========== 16. DIVIDER: INTERFACES ========== -->
-  <section class="slide slide--divider slide--glow-center">
-    <div class="divider__num">05</div>
-    <span class="slide__label reveal">Section Five</span>
-    <h2 class="slide__display reveal" style="margin-top: 16px; font-size: clamp(40px, 8vw, 96px);">Two<br>Interfaces</h2>
-    <p class="slide__body reveal" style="max-width: 500px; margin-top: 20px;">A terminal-first CLI for power users and automation. A dark-themed web UI for visual exploration and manual clip selection.</p>
-  </section>
-
-  <!-- ========== 17. CLI COMMANDS ========== -->
-  <section class="slide slide--glow-tl">
-    <span class="slide__label reveal">CLI</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 20px;">7 commands, Rich output, zero config</h2>
-    <table class="slide-table reveal">
-      <thead><tr><th>Command</th><th>What It Does</th><th>Key Options</th></tr></thead>
-      <tbody>
-        <tr><td><code>analyze</code></td><td>Full pipeline: download, detect, analyze, rank, clip</td><td>--max-clips, --max-duration</td></tr>
-        <tr><td><code>scenes</code></td><td>Scene detection only (fast, no GPU)</td><td>--threshold, --json</td></tr>
-        <tr><td><code>clips</code></td><td>Display clips from a previous analysis</td><td>results.json or job ID</td></tr>
-        <tr><td><code>export</code></td><td>Export clips with format/aspect/caption options</td><td>--format, --aspect-ratio, --captions</td></tr>
-        <tr><td><code>download</code></td><td>Download a YouTube video</td><td>--max-resolution</td></tr>
-        <tr><td><code>captions</code></td><td>Transcribe and generate SRT/VTT</td><td>--model, --burn, --style</td></tr>
-        <tr><td><code>serve</code></td><td>Start the FastAPI server</td><td>--host, --port, --reload</td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <!-- ========== 18. WEB UI ========== -->
-  <section class="slide slide--glow-br">
-    <span class="slide__label reveal" style="color: var(--green);">Web UI</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 24px;">React + Vite + Tailwind. Dark theme.</h2>
-    <div class="card-grid card-grid--3 reveal">
-      <div class="ve-card ve-card--elevated">
-        <div class="ve-card__label" style="color: var(--accent);">Upload</div>
-        <div class="ve-card__title">Drag-and-drop + YouTube</div>
-        <div class="ve-card__body">Unified input panel. Paste a URL or drag a file. Options sidebar for clip count and duration sliders. Upload progress bar.</div>
-      </div>
-      <div class="ve-card ve-card--elevated">
-        <div class="ve-card__label" style="color: var(--green);">Scene Grid</div>
-        <div class="ve-card__title">Ranked visual browser</div>
-        <div class="ve-card__body">Thumbnail cards with interest score bars (green/amber/red), time ranges, descriptions, and tags. Click to select for custom clip creation.</div>
-      </div>
-      <div class="ve-card ve-card--elevated">
-        <div class="ve-card__label" style="color: var(--blue);">Export Panel</div>
-        <div class="ve-card__title">Format + aspect + quality</div>
-        <div class="ve-card__body">MP4/WebM/GIF selector. Aspect ratio picker. Caption toggle + style. CRF quality slider. Export selected or all. Progress indicator.</div>
-      </div>
-    </div>
-    <div class="card-grid card-grid--2 reveal" style="margin-top: 16px;">
-      <div class="ve-card">
-        <div class="ve-card__label" style="color: var(--accent);">Job Tracking</div>
-        <div class="ve-card__body">Sidebar job list with color-coded status badges. Auto-refresh every 3s for active jobs. Animated progress bar during processing.</div>
-      </div>
-      <div class="ve-card">
-        <div class="ve-card__label" style="color: var(--green);">Clip Preview</div>
-        <div class="ve-card__body">Embedded HTML5 video player for exported clips. Download button per clip. Score badges and reasoning text.</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 19. API ENDPOINTS ========== -->
-  <section class="slide slide--grid-bg">
-    <span class="slide__label reveal">API</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 20px;">10 endpoints. FastAPI + async workers.</h2>
-    <table class="slide-table reveal" style="font-size: 14px;">
-      <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td><span class="badge badge--green" style="font-size: 10px;">POST</span></td><td><code>/api/videos/upload</code></td><td>Upload an MP4 file</td></tr>
-        <tr><td><span class="badge badge--green" style="font-size: 10px;">POST</span></td><td><code>/api/videos/youtube</code></td><td>Submit a YouTube URL</td></tr>
-        <tr><td><span class="badge badge--blue" style="font-size: 10px;">GET</span></td><td><code>/api/videos</code></td><td>List all jobs (?status= filter)</td></tr>
-        <tr><td><span class="badge badge--blue" style="font-size: 10px;">GET</span></td><td><code>/api/videos/{id}</code></td><td>Job detail with scenes + clips</td></tr>
-        <tr><td><span class="badge badge--red" style="font-size: 10px;">DEL</span></td><td><code>/api/videos/{id}</code></td><td>Delete a job and files</td></tr>
-        <tr><td><span class="badge badge--blue" style="font-size: 10px;">GET</span></td><td><code>/api/clips/{job_id}</code></td><td>Clips for job (ranked by score)</td></tr>
-        <tr><td><span class="badge badge--green" style="font-size: 10px;">POST</span></td><td><code>/api/clips/{job_id}/export</code></td><td>Export clips with options</td></tr>
-        <tr><td><span class="badge badge--blue" style="font-size: 10px;">GET</span></td><td><code>/api/clips/{job_id}/scenes</code></td><td>Ranked scene list</td></tr>
-        <tr><td><span class="badge badge--green" style="font-size: 10px;">POST</span></td><td><code>/api/clips/{job_id}/custom</code></td><td>Create custom clip (manual)</td></tr>
-        <tr><td><span class="badge badge--blue" style="font-size: 10px;">GET</span></td><td><code>/api/clips/download/{id}</code></td><td>Download exported clip file</td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <!-- ========== 20. DIVIDER: INFRA ========== -->
-  <section class="slide slide--divider slide--glow-tl">
-    <div class="divider__num">06</div>
-    <span class="slide__label reveal">Section Six</span>
-    <h2 class="slide__display reveal" style="margin-top: 16px; font-size: clamp(40px, 8vw, 96px);">Infra</h2>
-    <p class="slide__body reveal" style="max-width: 500px; margin-top: 20px;">Docker Compose spins up 3 containers. One command from zero to running.</p>
-  </section>
-
-  <!-- ========== 21. DOCKER ARCHITECTURE ========== -->
-  <section class="slide slide--glow-center">
-    <span class="slide__label reveal">Docker Compose</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 24px;">3 services, one GPU, fully self-contained</h2>
-    <div class="card-grid card-grid--3 reveal">
-      <div class="ve-card ve-card--elevated" style="border-top: 3px solid var(--accent); text-align: center; padding: 28px;">
-        <div style="font-size: 36px; margin-bottom: 12px;">
-          <svg width="36" height="36" viewBox="0 0 36 36"><rect x="4" y="8" width="28" height="20" rx="3" stroke="var(--accent)" stroke-width="2" fill="none"/><rect x="10" y="14" width="6" height="3" fill="var(--accent)" opacity="0.4"/><rect x="20" y="14" width="6" height="3" fill="var(--accent)" opacity="0.4"/><rect x="10" y="20" width="16" height="3" fill="var(--accent)" opacity="0.6"/></svg>
-        </div>
-        <div class="ve-card__title">vLLM</div>
-        <div class="ve-card__body" style="margin-top: 8px;">Gemma 4 E4B-it<br>Port 8000<br>NVIDIA GPU passthrough<br>8192 token context</div>
-      </div>
-      <div class="ve-card ve-card--elevated" style="border-top: 3px solid var(--green); text-align: center; padding: 28px;">
-        <div style="font-size: 36px; margin-bottom: 12px;">
-          <svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12" stroke="var(--green)" stroke-width="2" fill="none"/><path d="M12 18h12M18 12v12" stroke="var(--green)" stroke-width="2"/></svg>
-        </div>
-        <div class="ve-card__title">API Server</div>
-        <div class="ve-card__body" style="margin-top: 8px;">FastAPI + Uvicorn<br>Port 8080<br>Async job worker<br>SQLite persistence</div>
-      </div>
-      <div class="ve-card ve-card--elevated" style="border-top: 3px solid var(--blue); text-align: center; padding: 28px;">
-        <div style="font-size: 36px; margin-bottom: 12px;">
-          <svg width="36" height="36" viewBox="0 0 36 36"><rect x="6" y="6" width="24" height="24" rx="4" stroke="var(--blue)" stroke-width="2" fill="none"/><rect x="10" y="10" width="16" height="8" rx="2" fill="var(--blue)" opacity="0.3"/><rect x="10" y="22" width="7" height="4" rx="1" fill="var(--blue)" opacity="0.3"/><rect x="19" y="22" width="7" height="4" rx="1" fill="var(--blue)" opacity="0.3"/></svg>
-        </div>
-        <div class="ve-card__title">Frontend</div>
-        <div class="ve-card__body" style="margin-top: 8px;">React + Vite<br>Port 5173<br>Tailwind CSS<br>React Query</div>
-      </div>
-    </div>
-    <div class="code-block reveal" style="margin-top: 24px; text-align: center; font-size: 16px; padding: 16px;">
-<span class="kw">export</span> HF_TOKEN=your_token && <span class="fn">docker compose up</span></div>
-  </section>
-
-  <!-- ========== 22. E2E TEST RESULTS ========== -->
-  <section class="slide slide--glow-br">
-    <span class="slide__label reveal">Verified</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 24px;">13 tests passing. Real video. No mocks.</h2>
-    <div class="split reveal">
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Video probe (ffprobe metadata)</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Keyframe extraction</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Scene detection (124 scenes)</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Silence detection (80 silent, 77 speech)</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Frame + segment extraction</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Export: MP4, portrait 9:16, GIF</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Ranker + clip selection</span></div>
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Database CRUD (SQLite)</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px;"><span style="color: var(--green); font-size: 18px;">&#10003;</span> <span>Full pipeline (probe to export)</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; opacity: 0.5;"><span style="color: var(--text-dim); font-size: 18px;">&#8212;</span> <span style="color: var(--text-dim);">YouTube (needs cookies)</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; opacity: 0.5;"><span style="color: var(--text-dim); font-size: 18px;">&#8212;</span> <span style="color: var(--text-dim);">Gemma health (needs vLLM)</span></div>
-        <div class="ve-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; opacity: 0.5;"><span style="color: var(--text-dim); font-size: 18px;">&#8212;</span> <span style="color: var(--text-dim);">Gemma analysis (needs vLLM)</span></div>
-        <div class="ve-card ve-card--elevated" style="text-align: center; padding: 20px; margin-top: 8px;">
-          <div style="font-size: 13px; color: var(--text-dim); font-family: var(--font-mono);">TEST VIDEO</div>
-          <div style="font-size: 18px; font-weight: 700; margin-top: 4px;">Big Buck Bunny</div>
-          <div style="font-size: 14px; color: var(--text-dim);">596.5s, 320x180, public domain</div>
+  <!-- 16 · divider: interfaces -->
+  <section class="slide" data-label="Section 05 · Two interfaces">
+    <div class="stage">
+      <div class="rail"><span>Section 05</span><span>16 / 25</span></div>
+      <div class="sbody">
+        <div class="divider">
+          <p class="kicker rise">Two interfaces</p>
+          <h2 class="display rise">Command line,<br>or studio</h2>
+          <p class="lead rise">A terminal-first CLI for power users and automation, and a dark web UI for visual exploration and picking clips by hand.</p>
+          <div class="divider__next">
+            <span class="kicker">Next</span><span>The CLI, the web UI, the API</span>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ========== 23. TECH STACK ========== -->
-  <section class="slide slide--grid-bg">
-    <span class="slide__label reveal">Stack</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 24px;">Everything under the hood</h2>
-    <div class="card-grid card-grid--4 reveal">
-      <div class="ve-card" style="border-top: 3px solid var(--accent);">
-        <div class="ve-card__label" style="color: var(--accent);">AI</div>
-        <div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">Gemma 4 E4B-it<br>vLLM<br>faster-whisper<br>httpx (async)</div>
+  <!-- 17 · CLI -->
+  <section class="slide" data-label="CLI">
+    <div class="stage">
+      <div class="rail"><span>CLI</span><span>17 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">Seven commands, Rich output, zero config</h2>
+        <div class="table-wrap">
+        <table class="table" style="margin-top: 28px;">
+          <thead>
+            <tr><th class="col-cmd">Command</th><th>What it does</th><th class="col-opts">Key options</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>analyze</code></td><td>Full pipeline: download, detect, analyze, rank, clip</td><td class="opts">--max-clips, --max-duration</td></tr>
+            <tr><td><code>scenes</code></td><td>Scene detection only, fast and with no GPU</td><td class="opts">--threshold, --json</td></tr>
+            <tr><td><code>clips</code></td><td>Show the clips from an earlier analysis</td><td class="opts">results.json, or a job ID</td></tr>
+            <tr><td><code>export</code></td><td>Export clips with format, aspect and caption options</td><td class="opts">--format, --aspect-ratio, --captions</td></tr>
+            <tr><td><code>download</code></td><td>Download a YouTube video</td><td class="opts">--max-resolution</td></tr>
+            <tr><td><code>captions</code></td><td>Transcribe and write SRT or VTT</td><td class="opts">--model, --burn, --style</td></tr>
+            <tr><td><code>serve</code></td><td>Start the FastAPI server</td><td class="opts">--host, --port, --reload</td></tr>
+          </tbody>
+        </table>
+        </div>
       </div>
-      <div class="ve-card" style="border-top: 3px solid var(--green);">
-        <div class="ve-card__label" style="color: var(--green);">Video</div>
-        <div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">ffmpeg / ffprobe<br>yt-dlp<br>scene detection<br>silence detection</div>
-      </div>
-      <div class="ve-card" style="border-top: 3px solid var(--blue);">
-        <div class="ve-card__label" style="color: var(--blue);">Backend</div>
-        <div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">FastAPI<br>Uvicorn<br>aiosqlite<br>Pydantic v2</div>
-      </div>
-      <div class="ve-card" style="border-top: 3px solid #a78bfa;">
-        <div class="ve-card__label" style="color: #a78bfa;">Frontend</div>
-        <div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">React 18<br>Vite 6<br>TypeScript<br>Tailwind CSS v3</div>
-      </div>
-    </div>
-    <div class="card-grid card-grid--4 reveal" style="margin-top: 16px;">
-      <div class="ve-card" style="text-align: center;"><div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">Typer + Rich</div></div>
-      <div class="ve-card" style="text-align: center;"><div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">React Query</div></div>
-      <div class="ve-card" style="text-align: center;"><div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">lucide-react</div></div>
-      <div class="ve-card" style="text-align: center;"><div class="ve-card__body" style="font-family: var(--font-mono); font-size: 13px;">Docker Compose</div></div>
     </div>
   </section>
 
-  <!-- ========== 24. INSPIRED BY ========== -->
-  <section class="slide slide--glow-center" style="align-items: center; text-align: center;">
-    <span class="slide__label reveal">Standing On</span>
-    <h2 class="slide__heading reveal" style="margin: 12px 0 28px;">Inspired by two projects</h2>
-    <div class="split reveal" style="max-width: 800px;">
-      <div class="ve-card ve-card--elevated" style="padding: 28px; text-align: center;">
-        <div class="ve-card__title" style="font-size: 22px; color: var(--accent);">vibeframe</div>
-        <div class="ve-card__body" style="margin-top: 8px;">CLI-first AI video editing with 53 MCP tools, YAML pipelines, and agent mode. The UX inspiration.</div>
-        <div style="margin-top: 12px;"><span class="badge badge--amber">Node.js</span></div>
-      </div>
-      <div class="ve-card ve-card--elevated" style="padding: 28px; text-align: center;">
-        <div class="ve-card__title" style="font-size: 22px; color: var(--green);">overwatch</div>
-        <div class="ve-card__body" style="margin-top: 8px;">Gemma 4 multimodal video analysis with chunk-based processing. The AI pipeline reference.</div>
-        <div style="margin-top: 12px;"><span class="badge badge--green">Python</span></div>
+  <!-- 18 · web UI -->
+  <section class="slide" data-label="Web UI">
+    <div class="stage">
+      <div class="rail"><span>Web UI</span><span>18 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">React, Vite and Tailwind, dark by default</h2>
+        <div class="grid cols-3" style="margin-top: 32px;">
+          <div class="panel">
+            <p class="kicker">Upload</p>
+            <h3 class="h4" style="margin-top: 10px;">Drag and drop, or a URL</h3>
+            <p class="small" style="margin-top: 10px;">One input panel for both. An options rail holds the clip count and duration sliders, with upload progress underneath.</p>
+          </div>
+          <div class="panel">
+            <p class="kicker">Scene grid</p>
+            <h3 class="h4" style="margin-top: 10px;">Ranked visual browser</h3>
+            <p class="small" style="margin-top: 10px;">Thumbnail cards with interest score bars, time ranges, descriptions and tags. Click a scene to build a custom clip.</p>
+          </div>
+          <div class="panel">
+            <p class="kicker">Export panel</p>
+            <h3 class="h4" style="margin-top: 10px;">Format, aspect, quality</h3>
+            <p class="small" style="margin-top: 10px;">MP4, WebM or GIF, an aspect picker, a caption toggle with style, a CRF slider, and export for the selection or the whole job.</p>
+          </div>
+        </div>
+        <div class="grid cols-2" style="margin-top: 24px;">
+          <div class="panel">
+            <p class="kicker">Job tracking</p>
+            <p class="body" style="margin-top: 10px; font-size: 17.5px;">A sidebar job list with color-coded status, refreshing every 3 s while a job runs, and a progress bar during processing.</p>
+          </div>
+          <div class="panel">
+            <p class="kicker">Clip preview</p>
+            <p class="body" style="margin-top: 10px; font-size: 17.5px;">An HTML5 player for each exported clip, a download button per clip, and the score badge with the model's reasoning.</p>
+          </div>
+        </div>
       </div>
     </div>
-    <p class="slide__body reveal" style="margin-top: 24px; max-width: 600px;">The key difference: gemma-clipper runs 100% locally. No OpenAI key, no Anthropic key, no cloud bill. Just your GPU and Gemma 4.</p>
   </section>
 
-  <!-- ========== 25. CLOSING ========== -->
-  <section class="slide slide--glow-center" style="align-items: center; text-align: center;">
-    <svg class="corner-mark corner-mark--tl" viewBox="0 0 40 40"><path d="M0 40V0h40" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-    <svg class="corner-mark corner-mark--br" viewBox="0 0 40 40"><path d="M0 40V0h40" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-    <span class="slide__label reveal" style="margin-bottom: 20px;">Get Started</span>
-    <h2 class="slide__display reveal" style="font-size: clamp(36px, 7vw, 80px); margin-bottom: 24px;">pip install<br>and clip.</h2>
-    <div class="code-block reveal" style="display: inline-block; font-size: 16px; padding: 16px 32px; text-align: left;">
-<span class="fn">pip install</span> -e <span class="str">".[dev]"</span>
+  <!-- 19 · API -->
+  <section class="slide" data-label="API">
+    <div class="stage">
+      <div class="rail"><span>API</span><span>19 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">Ten endpoints on FastAPI and async workers</h2>
+        <div class="table-wrap">
+        <table class="table" style="margin-top: 28px; font-size: 16px;">
+          <thead>
+            <tr><th class="method">Method</th><th class="col-cmd">Path</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="method">POST</td><td><code>/api/videos/upload</code></td><td>Upload an MP4 file</td></tr>
+            <tr><td class="method">POST</td><td><code>/api/videos/youtube</code></td><td>Submit a YouTube URL</td></tr>
+            <tr><td class="method">GET</td><td><code>/api/videos</code></td><td>List every job, with a status filter</td></tr>
+            <tr><td class="method">GET</td><td><code>/api/videos/{id}</code></td><td>Job detail with scenes and clips</td></tr>
+            <tr><td class="method method--danger">DELETE</td><td><code>/api/videos/{id}</code></td><td>Delete a job and its files</td></tr>
+            <tr><td class="method">GET</td><td><code>/api/clips/{job_id}</code></td><td>Clips for a job, ranked by score</td></tr>
+            <tr><td class="method">POST</td><td><code>/api/clips/{job_id}/export</code></td><td>Export clips with options</td></tr>
+            <tr><td class="method">GET</td><td><code>/api/clips/{job_id}/scenes</code></td><td>Ranked scene list</td></tr>
+            <tr><td class="method">POST</td><td><code>/api/clips/{job_id}/custom</code></td><td>Create a custom clip by hand</td></tr>
+            <tr><td class="method">GET</td><td><code>/api/clips/download/{id}</code></td><td>Download an exported clip</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 · divider: infra -->
+  <section class="slide" data-label="Section 06 · Infra">
+    <div class="stage">
+      <div class="rail"><span>Section 06</span><span>20 / 25</span></div>
+      <div class="sbody">
+        <div class="divider">
+          <p class="kicker rise">Infra</p>
+          <h2 class="display rise">Three containers,<br>one command</h2>
+          <p class="lead rise">Docker Compose brings up the model, the API and the interface together, from nothing to running.</p>
+          <div class="divider__next">
+            <span class="kicker">Next</span><span>vLLM, API server, frontend</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21 · docker -->
+  <section class="slide" data-label="Docker">
+    <div class="stage">
+      <div class="rail"><span>Docker Compose</span><span>21 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">Three services, one GPU, self-contained</h2>
+        <div class="grid cols-3" style="margin-top: 32px;">
+          <div class="panel">
+            <p class="kicker">vLLM</p>
+            <h3 class="h4" style="margin-top: 10px;">Gemma 4 E4B-it</h3>
+            <dl style="margin-top: 12px;">
+              <div class="kvrow"><dt>Port</dt><dd>8000</dd></div>
+              <div class="kvrow"><dt>GPU</dt><dd>NVIDIA passthrough</dd></div>
+              <div class="kvrow"><dt>Context</dt><dd>8192 tokens</dd></div>
+            </dl>
+          </div>
+          <div class="panel">
+            <p class="kicker">API server</p>
+            <h3 class="h4" style="margin-top: 10px;">FastAPI and Uvicorn</h3>
+            <dl style="margin-top: 12px;">
+              <div class="kvrow"><dt>Port</dt><dd>8080</dd></div>
+              <div class="kvrow"><dt>Worker</dt><dd>Async job queue</dd></div>
+              <div class="kvrow"><dt>Storage</dt><dd>SQLite</dd></div>
+            </dl>
+          </div>
+          <div class="panel">
+            <p class="kicker">Frontend</p>
+            <h3 class="h4" style="margin-top: 10px;">React and Vite</h3>
+            <dl style="margin-top: 12px;">
+              <div class="kvrow"><dt>Port</dt><dd>5173</dd></div>
+              <div class="kvrow"><dt>Styling</dt><dd>Tailwind CSS</dd></div>
+              <div class="kvrow"><dt>Data</dt><dd>React Query</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="code" style="margin-top: 32px;"><span class="kw">export</span> HF_TOKEN=your_token &amp;&amp; <span class="fn">docker compose up</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22 · tests -->
+  <section class="slide" data-label="Tests">
+    <div class="stage">
+      <div class="rail"><span>Verified</span><span>22 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">13 tests passing on a real video, no mocks</h2>
+        <div class="split split--wide" style="margin-top: 32px; gap: 56px;">
+          <ul class="log">
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Video probe (ffprobe metadata)</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Keyframe extraction</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Scene detection (124 scenes)</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Silence detection (80 silent, 77 speech)</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Frame and segment extraction</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Export: MP4, portrait 9:16, GIF</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Ranker and clip selection</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Database CRUD (SQLite)</span><span class="state">pass</span></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Full pipeline, probe to export</span><span class="state">pass</span></li>
+            <li class="is-pending"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>YouTube</span><span class="state">needs cookies</span></li>
+            <li class="is-pending"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Gemma health</span><span class="state">needs vLLM</span></li>
+            <li class="is-pending"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Gemma analysis</span><span class="state">needs vLLM</span></li>
+          </ul>
+          <div class="panel corners">
+            <p class="kicker">Test video</p>
+            <h3 class="h4" style="margin-top: 10px;">Big Buck Bunny</h3>
+            <p class="body mono" style="margin-top: 8px; font-size: 16px;">596.5 s · 320 × 180</p>
+            <p class="small" style="margin-top: 6px;">Public domain, the same file the end-to-end suite runs against.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23 · stack -->
+  <section class="slide" data-label="Stack">
+    <div class="stage">
+      <div class="rail"><span>Stack</span><span>23 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">Everything under the hood</h2>
+        <div class="grid cols-4" style="margin-top: 40px;">
+          <div class="rule">
+            <p class="kicker">Model</p>
+            <ul class="list" style="margin-top: 8px;">
+              <li><span class="mono" style="font-size: 16px;">Gemma 4 E4B-it</span></li>
+              <li><span class="mono" style="font-size: 16px;">vLLM</span></li>
+              <li><span class="mono" style="font-size: 16px;">faster-whisper</span></li>
+              <li><span class="mono" style="font-size: 16px;">httpx async</span></li>
+            </ul>
+          </div>
+          <div class="rule">
+            <p class="kicker">Video</p>
+            <ul class="list" style="margin-top: 8px;">
+              <li><span class="mono" style="font-size: 16px;">ffmpeg, ffprobe</span></li>
+              <li><span class="mono" style="font-size: 16px;">yt-dlp</span></li>
+              <li><span class="mono" style="font-size: 16px;">Scene detection</span></li>
+              <li><span class="mono" style="font-size: 16px;">Silence detection</span></li>
+            </ul>
+          </div>
+          <div class="rule">
+            <p class="kicker">Backend</p>
+            <ul class="list" style="margin-top: 8px;">
+              <li><span class="mono" style="font-size: 16px;">FastAPI</span></li>
+              <li><span class="mono" style="font-size: 16px;">Uvicorn</span></li>
+              <li><span class="mono" style="font-size: 16px;">aiosqlite</span></li>
+              <li><span class="mono" style="font-size: 16px;">Pydantic v2</span></li>
+            </ul>
+          </div>
+          <div class="rule">
+            <p class="kicker">Frontend</p>
+            <ul class="list" style="margin-top: 8px;">
+              <li><span class="mono" style="font-size: 16px;">React 18</span></li>
+              <li><span class="mono" style="font-size: 16px;">Vite 6</span></li>
+              <li><span class="mono" style="font-size: 16px;">TypeScript</span></li>
+              <li><span class="mono" style="font-size: 16px;">Tailwind CSS v3</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="chips" style="margin-top: 32px;">
+          <span class="chip">Typer and Rich</span>
+          <span class="chip">React Query</span>
+          <span class="chip">lucide-react</span>
+          <span class="chip">Docker Compose</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 24 · references -->
+  <section class="slide" data-label="References">
+    <div class="stage">
+      <div class="rail"><span>References</span><span>24 / 25</span></div>
+      <div class="sbody">
+        <h2 class="h2">Inspired by two projects</h2>
+        <div class="grid cols-2" style="margin-top: 32px; gap: 32px;">
+          <div class="panel">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px;">
+              <h3 class="h3">vibeframe</h3>
+              <span class="chip chip--quiet">Node.js</span>
+            </div>
+            <p class="body" style="margin-top: 12px;">CLI-first AI video editing with 53 MCP tools, YAML pipelines and an agent mode. The UX inspiration.</p>
+          </div>
+          <div class="panel">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px;">
+              <h3 class="h3">overwatch</h3>
+              <span class="chip chip--quiet">Python</span>
+            </div>
+            <p class="body" style="margin-top: 12px;">Gemma 4 multimodal video analysis with chunk-based processing. The reference for the analysis pipeline.</p>
+          </div>
+        </div>
+        <p class="lead" style="margin-top: 32px; font-size: 21px; max-width: 60ch;">The difference: gemma-clipper runs 100% locally. No OpenAI key, no Anthropic key, no cloud bill.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 25 · closing -->
+  <section class="slide" data-label="Get started">
+    <div class="stage">
+      <div class="rail"><span>Get started</span><span>25 / 25</span></div>
+      <div class="sbody" style="align-items: center; text-align: center;">
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <p class="kicker rise">Install, then clip</p>
+          <h2 class="display rise" style="margin-top: 24px;">Install and <span class="hl">clip</span></h2>
+          <div class="code rise" style="margin-top: 32px; text-align: left;"><span class="fn">pip install</span> -e <span class="str">".[dev]"</span>
 <span class="fn">gemma-clipper</span> analyze video.mp4</div>
-    <div class="reveal" style="margin-top: 32px; display: flex; gap: 16px; align-items: center;">
-      <span class="badge badge--amber">github.com/jasperan/gemma-clipper</span>
-      <span class="badge badge--green">MIT License</span>
+          <div class="chips" style="margin-top: 32px; justify-content: center;">
+            <span class="chip">github.com/jasperan/gemma-clipper</span>
+            <span class="chip">MIT license</span>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
 </div>
 
-<!-- NAV CHROME -->
-<div class="deck-progress" id="progress"></div>
-<div class="deck-dots" id="dots"></div>
-<div class="deck-counter" id="counter"></div>
-<div class="deck-hints" id="hints">Arrow keys or scroll to navigate</div>
+<div class="progress" id="progress"></div>
+<div class="dots" id="dots"></div>
+<p class="hints" id="hints">Arrow keys or scroll</p>
 
 <script>
+  document.documentElement.classList.add('js');
+
   const deck = document.getElementById('deck');
   const slides = [...document.querySelectorAll('.slide')];
   const progress = document.getElementById('progress');
-  const dotsContainer = document.getElementById('dots');
-  const counter = document.getElementById('counter');
+  const dotsBox = document.getElementById('dots');
   const hints = document.getElementById('hints');
-  let current = 0;
+  let current = -1;
 
-  slides.forEach((_, i) => {
+  const dots = slides.map((slide, i) => {
     const dot = document.createElement('button');
-    dot.className = 'deck-dot';
+    dot.className = 'dot';
+    dot.type = 'button';
+    dot.setAttribute('aria-label', `Slide ${i + 1}: ${slide.dataset.label || ''}`);
     dot.addEventListener('click', () => goTo(i));
-    dotsContainer.appendChild(dot);
+    dotsBox.appendChild(dot);
+    return dot;
   });
-  const dots = [...dotsContainer.children];
 
-  function update() {
-    const scrollTop = deck.scrollTop;
-    const slideHeight = window.innerHeight;
-    current = Math.round(scrollTop / slideHeight);
-    current = Math.max(0, Math.min(current, slides.length - 1));
-
-    progress.style.width = `${((current + 1) / slides.length) * 100}%`;
-    counter.textContent = `${current + 1} / ${slides.length}`;
-    dots.forEach((d, i) => d.classList.toggle('active', i === current));
-
-    slides.forEach((s, i) => {
-      if (i <= current + 1 && i >= current - 1) s.classList.add('visible');
-    });
+  // 1600x900 stage, scaled to fit and centered in the viewport showing it
+  const root = document.documentElement;
+  function fit() {
+    const width = deck.clientWidth;
+    const height = deck.clientHeight;
+    if (width <= 900) {
+      root.style.setProperty('--scale', '1');
+      root.style.setProperty('--x', '0px');
+      root.style.setProperty('--y', '0px');
+      return;
+    }
+    const scale = Math.min(width / 1600, height / 900);
+    root.style.setProperty('--scale', String(scale));
+    root.style.setProperty('--x', `${(width - 1600 * scale) / 2}px`);
+    root.style.setProperty('--y', `${(height - 900 * scale) / 2}px`);
   }
 
   function goTo(i) {
-    slides[i].scrollIntoView({ behavior: 'smooth' });
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  deck.addEventListener('scroll', () => { requestAnimationFrame(update); });
+  function setCurrent(i) {
+    if (i === current) return;
+    current = i;
+    slides.forEach((slide, n) => slide.classList.toggle('is-active', n === i));
+    dots.forEach((dot, n) => {
+      if (n === i) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+    progress.style.width = `${((i + 1) / slides.length) * 100}%`;
+  }
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
-      e.preventDefault();
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) setCurrent(slides.indexOf(entry.target));
+    });
+  }, { threshold: 0.6 });
+  slides.forEach((slide) => observer.observe(slide));
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+      event.preventDefault();
       if (current < slides.length - 1) goTo(current + 1);
-    }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-      e.preventDefault();
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft' || event.key === 'PageUp') {
+      event.preventDefault();
       if (current > 0) goTo(current - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      goTo(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      goTo(slides.length - 1);
     }
-    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
-    if (e.key === 'End') { e.preventDefault(); goTo(slides.length - 1); }
   });
 
-  setTimeout(() => hints.classList.add('faded'), 4000);
-  update();
-  slides[0].classList.add('visible');
+  window.addEventListener('resize', fit);
+  fit();
+  setCurrent(0);
+
+  setTimeout(() => hints.classList.add('is-faded'), 4000);
+  deck.addEventListener('scroll', () => hints.classList.add('is-faded'), { once: true });
 </script>
 
 </body>
