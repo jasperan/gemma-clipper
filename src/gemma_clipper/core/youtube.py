@@ -5,10 +5,23 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yt_dlp
 
 logger = logging.getLogger(__name__)
+
+YOUTUBE_HOSTS = frozenset(
+    {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
+)
+
+
+def require_youtube_url(url: str) -> str:
+    """Return *url* if it is an http(s) YouTube URL, else raise ValueError."""
+    parts = urlsplit(url.strip())
+    if parts.scheme not in ("http", "https") or (parts.hostname or "").lower() not in YOUTUBE_HOSTS:
+        raise ValueError("Only YouTube URLs are accepted.")
+    return url.strip()
 
 
 @dataclass
@@ -53,6 +66,7 @@ async def download_video(
     max_resolution: int = 1080,
 ) -> DownloadResult:
     """Download a video via yt-dlp and return the result."""
+    url = require_youtube_url(url)
     output_dir.mkdir(parents=True, exist_ok=True)
     template = str(output_dir / "%(title)s.%(ext)s")
 
@@ -62,6 +76,7 @@ async def download_video(
         "outtmpl": template,
         "quiet": True,
         "no_warnings": True,
+        "allowed_extractors": ["youtube", "youtube:.*"],
         **_cookie_opts(),
     }
     with yt_dlp.YoutubeDL(opts) as ydl:

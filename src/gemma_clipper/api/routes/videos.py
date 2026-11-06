@@ -18,6 +18,7 @@ from gemma_clipper.api.models import (
 )
 from gemma_clipper.api.routes._helpers import clip_from_row, job_from_row, scene_from_row
 from gemma_clipper.config import settings
+from gemma_clipper.core.youtube import require_youtube_url
 from gemma_clipper.db import get_db
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,11 @@ async def upload_video(
 @router.post("/youtube", response_model=JobResponse, status_code=201)
 async def import_youtube(req: YouTubeRequest) -> JobResponse:
     """Accept a YouTube URL, create a job in 'downloading' status."""
+    try:
+        url = require_youtube_url(req.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     job_id = uuid.uuid4().hex
 
     config = {
@@ -82,7 +88,7 @@ async def import_youtube(req: YouTubeRequest) -> JobResponse:
         "max_clips": req.max_clips,
         "min_clip_duration": req.min_clip_duration,
         "max_clip_duration": req.max_clip_duration,
-        "youtube_url": req.url,
+        "youtube_url": url,
     }
 
     db = await get_db()
@@ -90,7 +96,7 @@ async def import_youtube(req: YouTubeRequest) -> JobResponse:
         await db.execute(
             """INSERT INTO jobs (id, status, source_type, source_name, config_json)
                VALUES (?, ?, ?, ?, ?)""",
-            (job_id, JobStatus.PENDING.value, "youtube", req.url, json.dumps(config)),
+            (job_id, JobStatus.PENDING.value, "youtube", url, json.dumps(config)),
         )
         await db.commit()
         row = await db.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))
