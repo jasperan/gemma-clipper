@@ -45,10 +45,23 @@ async def upload_video(
     job_id = uuid.uuid4().hex
     upload_path = settings.upload_dir / f"{job_id}_{file.filename}"
 
-    # Stream file to disk.
+    # Stream file to disk, enforcing the configured size limit.
+    limit = settings.max_upload_size_mb * 1024 * 1024
+    written = 0
+    too_large = False
     with open(upload_path, "wb") as f:
         while chunk := await file.read(1024 * 1024):
+            written += len(chunk)
+            if written > limit:
+                too_large = True
+                break
             f.write(chunk)
+    if too_large:
+        upload_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=413,
+            detail=f"Upload exceeds the {settings.max_upload_size_mb} MB limit.",
+        )
 
     config = {
         "auto_clip": auto_clip,

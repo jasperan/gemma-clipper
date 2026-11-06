@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 
 import yt_dlp
 
+from gemma_clipper.config import settings
+
 logger = logging.getLogger(__name__)
 
 YOUTUBE_HOSTS = frozenset(
@@ -76,6 +78,7 @@ async def download_video(
         "outtmpl": template,
         "quiet": True,
         "no_warnings": True,
+        "max_filesize": settings.max_upload_size_mb * 1024 * 1024,
         "allowed_extractors": ["youtube", "youtube:.*"],
         **_cookie_opts(),
     }
