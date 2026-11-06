@@ -13,6 +13,7 @@ from gemma_clipper.ai.prompts import (
     HIGHLIGHT_DETECTION_PROMPT,
     SCENE_ANALYSIS_PROMPT,
 )
+from gemma_clipper.config import settings as app_settings
 from gemma_clipper.core.video import extract_segment
 
 logger = logging.getLogger(__name__)
@@ -113,6 +114,9 @@ async def analyze_video(
     """
     cfg = settings or AnalysisSettings()
     semaphore = asyncio.Semaphore(cfg.max_concurrent)
+    # Bound GPU work per job: analyze at most max_chunks scenes, each limited to
+    # chunk_duration_seconds of footage (scenes beyond the cap stay unanalyzed).
+    scenes = scenes[: app_settings.max_chunks]
     total_chunks = len(scenes)
 
     async def _process_scene(idx: int, scene: dict) -> ChunkAnalysis:
@@ -122,7 +126,8 @@ async def analyze_video(
 
             with tempfile.TemporaryDirectory() as tmp:
                 chunk_path = Path(tmp) / f"chunk_{idx:04d}.mp4"
-                await extract_segment(video_path, start, end, chunk_path)
+                segment_end = min(end, start + app_settings.chunk_duration_seconds)
+                await extract_segment(video_path, start, segment_end, chunk_path)
 
                 return await analyze_chunk(
                     client,
