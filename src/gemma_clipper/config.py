@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     db_path: Path = Path("jobs.db")
 
     # API
-    api_host: str = "0.0.0.0"
+    api_host: str = "127.0.0.1"
     api_port: int = 8080
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
