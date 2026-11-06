@@ -9,8 +9,11 @@ import shutil
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from gemma_clipper import __version__
@@ -59,6 +62,30 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
 )
+
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _origin_allowed(origin: str) -> bool:
+    """Allow configured CORS origins and any loopback origin (local UI on any port)."""
+    if origin in settings.cors_origins:
+        return True
+    return (urlsplit(origin).hostname or "") in _LOOPBACK_HOSTS
+
+
+@app.middleware("http")
+async def reject_cross_site_writes(request: Request, call_next):
+    """Block state-changing requests that a foreign web page drives through the browser.
+
+    CORS only hides the response; a CORS-simple POST (multipart upload) is still
+    executed. Browsers always send Origin on such requests, so refuse unknown ones.
+    """
+    origin = request.headers.get("origin")
+    if request.method not in _SAFE_METHODS and origin and not _origin_allowed(origin):
+        return JSONResponse({"detail": "Cross-origin request refused."}, status_code=403)
+    return await call_next(request)
+
 
 # CORS
 app.add_middleware(
