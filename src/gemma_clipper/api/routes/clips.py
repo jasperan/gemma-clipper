@@ -18,6 +18,8 @@ from gemma_clipper.db import get_db
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/clips", tags=["clips"])
 
+MAX_CLIPS_PER_JOB = 100
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -86,6 +88,10 @@ async def export_clips(job_id: str, req: ExportRequest) -> list[str]:
 
     if not clip_rows:
         raise HTTPException(status_code=404, detail="No clips found to export.")
+    if len(clip_rows) > MAX_CLIPS_PER_JOB:
+        raise HTTPException(
+            status_code=413, detail=f"At most {MAX_CLIPS_PER_JOB} clips can be exported at once."
+        )
 
     opts = ExportOptions(
         format=req.format.value,
@@ -152,16 +158,26 @@ async def create_custom_clip(
     reason: str = "Manual selection",
 ) -> Clip:
     """Create a custom clip from manual start/end time selection."""
-    await _get_job_or_404(job_id)
+    job_row = await _get_job_or_404(job_id)
 
     if end_time <= start_time:
         raise HTTPException(status_code=400, detail="end_time must be greater than start_time.")
+    video_duration = job_row["video_duration"]
+    if start_time < 0 or (video_duration and end_time > video_duration + 1.0):
+        raise HTTPException(status_code=400, detail="Clip range is outside the source video.")
 
     clip_id = uuid.uuid4().hex
     duration = round(end_time - start_time, 3)
 
     db = await get_db()
     try:
+        count_row = await (
+            await db.execute("SELECT COUNT(*) FROM clips WHERE job_id = ?", (job_id,))
+        ).fetchone()
+        if count_row[0] >= MAX_CLIPS_PER_JOB:
+            raise HTTPException(
+                status_code=413, detail=f"A job can hold at most {MAX_CLIPS_PER_JOB} clips."
+            )
         await db.execute(
             """INSERT INTO clips (id, job_id, start_time, end_time, duration, reason, interest_score)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
