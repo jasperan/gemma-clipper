@@ -103,14 +103,22 @@ async def export_clip(
         return await _export_gif(source, start, duration, output, vf)
 
     cmd = [
-        "ffmpeg", "-y",
-        "-ss", str(start),
-        "-i", str(source),
-        "-t", str(duration),
-        "-vf", vf,
-        "-c:v", codec,
-        "-crf", str(opts.crf),
-        "-preset", "fast",
+        "ffmpeg",
+        "-y",
+        "-ss",
+        str(start),
+        "-i",
+        str(source),
+        "-t",
+        str(duration),
+        "-vf",
+        vf,
+        "-c:v",
+        codec,
+        "-crf",
+        str(opts.crf),
+        "-preset",
+        "fast",
     ]
     if opts.format == "webm":
         cmd += ["-c:a", "libopus"]
@@ -131,24 +139,28 @@ async def export_batch(
     """Export multiple clips concurrently (up to 4 at a time), returning their paths."""
     opts = options or ExportOptions()
     output_dir.mkdir(parents=True, exist_ok=True)
-    ext = opts.format if opts.format != "gif" else "gif"
+    ext = opts.format
 
     sem = asyncio.Semaphore(4)
 
-    async def _limited_export(clip_source: Path, start: float, end: float, out: Path, clip_opts: ExportOptions) -> Path:
+    async def _limited_export(
+        clip_source: Path, start: float, end: float, out: Path, clip_opts: ExportOptions
+    ) -> Path:
         async with sem:
             return await export_clip(clip_source, start, end, out, clip_opts)
 
-    results = await asyncio.gather(*[
-        _limited_export(
-            source,
-            clip.start_time,
-            clip.end_time,
-            output_dir / f"{clip.label or f'clip_{idx:04d}'}.{ext}",
-            opts,
-        )
-        for idx, clip in enumerate(clips)
-    ])
+    results = await asyncio.gather(
+        *[
+            _limited_export(
+                source,
+                clip.start_time,
+                clip.end_time,
+                output_dir / f"{clip.label or f'clip_{idx:04d}'}.{ext}",
+                opts,
+            )
+            for idx, clip in enumerate(clips)
+        ]
+    )
     return list(results)
 
 
@@ -171,23 +183,34 @@ async def _export_gif(
     try:
         # Pass 1: generate palette.
         cmd_palette = [
-            "ffmpeg", "-y",
-            "-ss", str(start),
-            "-i", str(source),
-            "-t", str(duration),
-            "-vf", f"{vf},palettegen=stats_mode=diff",
+            "ffmpeg",
+            "-y",
+            "-ss",
+            str(start),
+            "-i",
+            str(source),
+            "-t",
+            str(duration),
+            "-vf",
+            f"{vf},palettegen=stats_mode=diff",
             str(palette),
         ]
         await run_cmd(*cmd_palette)
 
         # Pass 2: render GIF using palette.
         cmd_gif = [
-            "ffmpeg", "-y",
-            "-ss", str(start),
-            "-i", str(source),
-            "-i", str(palette),
-            "-t", str(duration),
-            "-lavfi", f"{vf}[v];[v][1:v]paletteuse=dither=bayer:bayer_scale=5",
+            "ffmpeg",
+            "-y",
+            "-ss",
+            str(start),
+            "-i",
+            str(source),
+            "-i",
+            str(palette),
+            "-t",
+            str(duration),
+            "-lavfi",
+            f"{vf}[v];[v][1:v]paletteuse=dither=bayer:bayer_scale=5",
             str(output),
         ]
         await run_cmd(*cmd_gif)

@@ -1,3 +1,6 @@
+# Published ports are bound to loopback on purpose: neither the API nor vLLM has
+# any authentication, and the API can read every stored clip. Change "127.0.0.1"
+# to "0.0.0.0" only if you deliberately want other machines to reach them.
 services:
   vllm:
     image: vllm/vllm-openai:latest

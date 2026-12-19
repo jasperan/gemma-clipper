@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -53,6 +52,7 @@ def _require_video():
 
 # ── Video probing ───────────────────────────────────────────────────
 
+
 class TestVideoProbe:
     def test_probe_video(self):
         path = _require_video()
@@ -92,10 +92,13 @@ class TestSceneDetection:
             assert s.duration > 0
         print(f"\n  Scenes detected: {len(scenes)}")
         for i, s in enumerate(scenes[:10]):
-            print(f"    Scene {i+1}: {s.start_time:.1f}s - {s.end_time:.1f}s ({s.duration:.1f}s, score={s.score:.3f})")
+            print(
+                f"    Scene {i + 1}: {s.start_time:.1f}s - {s.end_time:.1f}s ({s.duration:.1f}s, score={s.score:.3f})"
+            )
 
 
 # ── Silence detection ───────────────────────────────────────────────
+
 
 class TestSilenceDetection:
     def test_detect_silence(self):
@@ -103,7 +106,9 @@ class TestSilenceDetection:
         silence = asyncio.run(detect_silence(path, threshold_db=-30.0, min_duration=0.5))
         print(f"\n  Silent regions: {len(silence)}")
         for i, s in enumerate(silence[:5]):
-            print(f"    Silence {i+1}: {s.start_time:.1f}s - {s.end_time:.1f}s ({s.duration:.1f}s)")
+            print(
+                f"    Silence {i + 1}: {s.start_time:.1f}s - {s.end_time:.1f}s ({s.duration:.1f}s)"
+            )
 
     def test_detect_speech_regions(self):
         path = _require_video()
@@ -111,10 +116,13 @@ class TestSilenceDetection:
         # Big Buck Bunny has music, so speech regions represent non-silent audio
         print(f"\n  Speech/audio regions: {len(speech)}")
         for i, s in enumerate(speech[:5]):
-            print(f"    Region {i+1}: {s.start_time:.1f}s - {s.end_time:.1f}s ({s.duration:.1f}s)")
+            print(
+                f"    Region {i + 1}: {s.start_time:.1f}s - {s.end_time:.1f}s ({s.duration:.1f}s)"
+            )
 
 
 # ── Frame/segment extraction ───────────────────────────────────────
+
 
 class TestExtraction:
     def test_extract_frame(self):
@@ -133,10 +141,13 @@ class TestExtraction:
         assert result.stat().st_size > 10_000, "Segment file too small"
         meta = asyncio.run(probe_video(result))
         assert 8.0 <= meta.duration <= 12.0, f"Segment duration should be ~10s, got {meta.duration}"
-        print(f"\n  Segment: {result} ({result.stat().st_size / 1024:.1f} KB, {meta.duration:.1f}s)")
+        print(
+            f"\n  Segment: {result} ({result.stat().st_size / 1024:.1f} KB, {meta.duration:.1f}s)"
+        )
 
 
 # ── Export ──────────────────────────────────────────────────────────
+
 
 class TestExport:
     def test_export_clip_mp4(self):
@@ -147,7 +158,9 @@ class TestExport:
         assert result.exists()
         meta = asyncio.run(probe_video(result))
         assert meta.width <= 320
-        print(f"\n  MP4 clip: {result} ({result.stat().st_size / 1024:.1f} KB, {meta.width}x{meta.height})")
+        print(
+            f"\n  MP4 clip: {result} ({result.stat().st_size / 1024:.1f} KB, {meta.width}x{meta.height})"
+        )
 
     def test_export_clip_portrait(self):
         path = _require_video()
@@ -171,6 +184,7 @@ class TestExport:
 
 # ── Ranker (pure logic, uses real scene data) ───────────────────────
 
+
 class TestRanker:
     def test_rank_with_real_scenes(self):
         if not _detected_scenes:
@@ -178,19 +192,21 @@ class TestRanker:
 
         chunks = []
         for i, scene in enumerate(_detected_scenes):
-            chunks.append(ChunkAnalysis(
-                chunk_index=i,
-                start_time=scene.start_time,
-                end_time=scene.end_time,
-                description=f"Scene {i+1}",
-                objects=[],
-                mood="neutral",
-                energy_level=min(scene.score * 2, 1.0),
-                audio_type="speech",
-                interest_score=0.5 + (scene.score * 0.5),
-                tags=[],
-                suggested_clips=[],
-            ))
+            chunks.append(
+                ChunkAnalysis(
+                    chunk_index=i,
+                    start_time=scene.start_time,
+                    end_time=scene.end_time,
+                    description=f"Scene {i + 1}",
+                    objects=[],
+                    mood="neutral",
+                    energy_level=min(scene.score * 2, 1.0),
+                    audio_type="speech",
+                    interest_score=0.5 + (scene.score * 0.5),
+                    tags=[],
+                    suggested_clips=[],
+                )
+            )
 
         ranked = rank_scenes(chunks)
         assert len(ranked) == len(chunks)
@@ -209,11 +225,13 @@ class TestRanker:
 
 # ── Database ────────────────────────────────────────────────────────
 
+
 class TestDatabase:
     def test_init_and_crud(self):
         async def _test():
             import uuid
             import gemma_clipper.db as db_mod
+
             original = db_mod.settings.db_path
             db_mod.settings.db_path = SETTINGS.db_path
             job_id = f"test-job-{uuid.uuid4().hex[:8]}"
@@ -237,7 +255,9 @@ class TestDatabase:
                         (f"scene-{uuid.uuid4().hex[:8]}", job_id, 0.0, 10.0, 10.0),
                     )
                     await conn.commit()
-                    cursor = await conn.execute("SELECT COUNT(*) as cnt FROM scenes WHERE job_id = ?", (job_id,))
+                    cursor = await conn.execute(
+                        "SELECT COUNT(*) as cnt FROM scenes WHERE job_id = ?", (job_id,)
+                    )
                     row = await cursor.fetchone()
                     assert row["cnt"] == 1
                     print("\n  DB CRUD: insert job, insert scene, read back: all OK")
@@ -251,10 +271,12 @@ class TestDatabase:
 
 # ── YouTube (conditional, requires cookies) ─────────────────────────
 
+
 class TestYouTube:
     def test_youtube_download(self):
         """Only runs if cookies are available (skips on headless servers)."""
         from gemma_clipper.core.youtube import download_video
+
         try:
             result = asyncio.run(
                 download_video(YOUTUBE_URL, SETTINGS.upload_dir, max_resolution=480)
@@ -263,17 +285,21 @@ class TestYouTube:
             print(f"\n  Downloaded: {result.title} ({result.duration:.1f}s)")
         except Exception as e:
             if "Sign in" in str(e) or "bot" in str(e):
-                pytest.skip("YouTube requires cookies (headless server). Add cookies.txt to project root.")
+                pytest.skip(
+                    "YouTube requires cookies (headless server). Add cookies.txt to project root."
+                )
             raise
 
 
 # ── Gemma AI (conditional, requires vLLM) ───────────────────────────
+
 
 class TestGemmaAI:
     def test_gemma_health(self):
         async def _check():
             async with GemmaClient() as client:
                 return await client.health_check()
+
         healthy = asyncio.run(_check())
         if not healthy:
             pytest.skip("vLLM not reachable, skipping AI tests")
@@ -289,6 +315,7 @@ class TestGemmaAI:
                 seg = await extract_segment(path, 30.0, 40.0, segment_path, max_width=320, crf=30)
                 video_bytes = seg.read_bytes()
                 from gemma_clipper.ai.prompts import SCENE_ANALYSIS_PROMPT
+
                 return await client.analyze_video_chunk(video_bytes, SCENE_ANALYSIS_PROMPT)
 
         try:
@@ -305,6 +332,7 @@ class TestGemmaAI:
 
 
 # ── Full pipeline integration ───────────────────────────────────────
+
 
 class TestFullPipeline:
     def test_download_detect_rank_export(self):
@@ -339,22 +367,23 @@ class TestFullPipeline:
             chunks = []
             for i, scene in enumerate(scenes):
                 has_speech = any(
-                    s.start_time < scene.end_time and s.end_time > scene.start_time
-                    for s in speech
+                    s.start_time < scene.end_time and s.end_time > scene.start_time for s in speech
                 )
-                chunks.append(ChunkAnalysis(
-                    chunk_index=i,
-                    start_time=scene.start_time,
-                    end_time=scene.end_time,
-                    description=f"Scene {i+1}",
-                    objects=[],
-                    mood="neutral",
-                    energy_level=min(scene.score * 2, 1.0),
-                    audio_type="speech" if has_speech else "ambient",
-                    interest_score=0.5 + (scene.score * 0.3),
-                    tags=[],
-                    suggested_clips=[],
-                ))
+                chunks.append(
+                    ChunkAnalysis(
+                        chunk_index=i,
+                        start_time=scene.start_time,
+                        end_time=scene.end_time,
+                        description=f"Scene {i + 1}",
+                        objects=[],
+                        mood="neutral",
+                        energy_level=min(scene.score * 2, 1.0),
+                        audio_type="speech" if has_speech else "ambient",
+                        interest_score=0.5 + (scene.score * 0.3),
+                        tags=[],
+                        suggested_clips=[],
+                    )
+                )
             ranked = rank_scenes(chunks)
             print(f"  5. Ranked: top score={ranked[0].final_score:.3f}")
 
@@ -370,7 +399,9 @@ class TestFullPipeline:
                 result = await export_clip(path, clip.start_time, clip.end_time, out, opts)
                 exported.append(result)
                 clip_meta = await probe_video(result)
-                print(f"  7.{i+1} Exported: {result.name} ({clip_meta.duration:.1f}s, {result.stat().st_size/1024:.0f}KB)")
+                print(
+                    f"  7.{i + 1} Exported: {result.name} ({clip_meta.duration:.1f}s, {result.stat().st_size / 1024:.0f}KB)"
+                )
 
             assert len(exported) == len(clips)
             for e in exported:

@@ -111,7 +111,9 @@ def select_best_clips(
                 start_time=scene.start_time,
                 end_time=scene.end_time,
                 score=scene.final_score,
-                reason=f"Rank #{scene.rank}: {scene.description[:80]}" if scene.description else f"Rank #{scene.rank}",
+                reason=f"Rank #{scene.rank}: {scene.description[:80]}"
+                if scene.description
+                else f"Rank #{scene.rank}",
                 source_scenes=[scene.scene_id],
             )
         )

@@ -43,25 +43,27 @@ async def upload_video(
         raise HTTPException(status_code=400, detail="No filename provided.")
 
     job_id = uuid.uuid4().hex
-    upload_path = settings.upload_dir / f"{job_id}_{file.filename}"
+    # Keep only the final path component: a client-supplied name must never influence
+    # where the upload is written.
+    safe_name = Path(file.filename).name or "upload"
+    upload_path = settings.upload_dir / f"{job_id}_{safe_name}"
 
     # Stream file to disk, enforcing the configured size limit.
-    limit = settings.max_upload_size_mb * 1024 * 1024
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
     written = 0
-    too_large = False
-    with open(upload_path, "wb") as f:
-        while chunk := await file.read(1024 * 1024):
-            written += len(chunk)
-            if written > limit:
-                too_large = True
-                break
-            f.write(chunk)
-    if too_large:
+    try:
+        with open(upload_path, "wb") as f:
+            while chunk := await file.read(1024 * 1024):
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"Upload exceeds the {settings.max_upload_size_mb} MB limit.",
+                    )
+                f.write(chunk)
+    except BaseException:
         upload_path.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=413,
-            detail=f"Upload exceeds the {settings.max_upload_size_mb} MB limit.",
-        )
+        raise
 
     config = {
         "auto_clip": auto_clip,
@@ -75,7 +77,14 @@ async def upload_video(
         await db.execute(
             """INSERT INTO jobs (id, status, source_type, source_name, source_path, config_json)
                VALUES (?, ?, ?, ?, ?, ?)""",
-            (job_id, JobStatus.PENDING.value, "upload", file.filename, str(upload_path), json.dumps(config)),
+            (
+                job_id,
+                JobStatus.PENDING.value,
+                "upload",
+                safe_name,
+                str(upload_path),
+                json.dumps(config),
+            ),
         )
         await db.commit()
         row = await db.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))
